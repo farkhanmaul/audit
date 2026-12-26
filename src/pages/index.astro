@@ -1,0 +1,143 @@
+---
+import '../styles/app.css';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'PantauWeb — Audit Live Performa, Keamanan & SEO Website',
+  url: 'https://pantauweb.farkhanmaul.id/',
+  applicationCategory: 'DeveloperApplication',
+  inLanguage: 'id',
+  author: { '@type': 'Person', name: 'M. Farkhan Maulana', url: 'https://farkhanmaul.id/' },
+};
+---
+
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PantauWeb — Audit Live Performa, Keamanan, DNS &amp; SEO Website</title>
+    <meta
+      name="description"
+      content="Cek langsung kesehatan website Anda secara real-time: Google PageSpeed & Core Web Vitals, HTTP Security Headers (HSTS/CSP), DNSSEC/SPF/DMARC, dan SEO teknis — gratis tanpa login."
+    />
+    <link rel="canonical" href="https://pantauweb.farkhanmaul.id/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content="PantauWeb — Audit Live Performa, Keamanan & SEO Website" />
+    <meta property="og:description" content="Audit real-time Google PageSpeed, Core Web Vitals, HTTP Security Headers, DNSSEC/SPF/DMARC, dan SEO teknis." />
+    <meta property="og:url" content="https://pantauweb.farkhanmaul.id/" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/">
+          <img src="/favicon.svg" alt="" width="26" height="26" />
+          <span>PantauWeb</span>
+          <span class="brand-tag">Live API Audit</span>
+        </a>
+        <div class="footer-links">
+          <a class="btn" href="https://status.farkhanmaul.id" target="_blank" rel="noopener noreferrer">Status Uptime ↗</a>
+          <button type="button" class="btn" id="theme-btn">🌙 Gelap</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Audit Kesehatan Website Secara Real-Time</h1>
+        <p class="hero-sub">
+          Masukkan domain atau URL publik mana saja untuk menguji <strong>Google PageSpeed &amp; Core Web Vitals</strong>, <strong>HTTP Security Headers</strong>, <strong>Keamanan DNS/Email (DNSSEC, SPF, DMARC, CAA)</strong>, dan <strong>SEO Teknis</strong> langsung dari Cloudflare Edge.
+        </p>
+
+        <form class="audit-form" id="audit-form">
+          <input
+            type="text"
+            id="url-input"
+            class="url-input"
+            placeholder="contoh: https://farkhanmaul.id atau domain-bisnismu.com"
+            value="https://farkhanmaul.id"
+            required
+          />
+          <select id="strategy-select" class="select" aria-label="Perangkat uji PageSpeed">
+            <option value="mobile">Mobile (Google PSI)</option>
+            <option value="desktop">Desktop (Google PSI)</option>
+          </select>
+          <button type="submit" class="btn btn-primary" id="run-btn">Jalankan Audit Live →</button>
+        </form>
+
+        <div class="preset-row">
+          <span>Coba cepat:</span>
+          <button type="button" class="chip" data-preset="https://farkhanmaul.id">farkhanmaul.id</button>
+          <button type="button" class="chip" data-preset="https://uratnadi.id">uratnadi.id</button>
+          <button type="button" class="chip" data-preset="https://pantauuang.farkhanmaul.id">pantauuang.farkhanmaul.id</button>
+          <button type="button" class="chip" data-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
+        </div>
+      </section>
+
+      <div class="status-bar" id="status-bar" hidden>
+        <span id="status-text">Memeriksa...</span>
+        <button type="button" class="btn" id="export-btn" hidden>Unduh Laporan (.md)</button>
+      </div>
+
+      <section class="results-area" id="results-area" hidden>
+        <div class="score-grid">
+          <article class="score-card"><span class="score-label">Security Headers</span><strong class="score-num" id="sc-sec">—</strong><span class="mono muted" id="sc-ttfb">TTFB —</span></article>
+          <article class="score-card"><span class="score-label">PSI Performance</span><strong class="score-num" id="sc-perf">…</strong><span class="mono muted" id="sc-strat">Google PSI</span></article>
+          <article class="score-card"><span class="score-label">PSI Accessibility</span><strong class="score-num" id="sc-a11y">…</strong><span class="mono muted">WCAG / ARIA</span></article>
+          <article class="score-card"><span class="score-label">PSI Best Practices</span><strong class="score-num" id="sc-bp">…</strong><span class="mono muted">Keamanan Web</span></article>
+          <article class="score-card"><span class="score-label">PSI SEO</span><strong class="score-num" id="sc-seo">…</strong><span class="mono muted">Search Engine</span></article>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h2>HTTP Security Headers <span class="mono muted" id="sec-meta"></span></h2>
+            <ul class="check-list" id="sec-list"></ul>
+          </article>
+          <article class="panel">
+            <h2>DNS, TLS &amp; Keamanan Email <span class="mono muted" id="dns-meta"></span></h2>
+            <ul class="check-list" id="dns-list"></ul>
+          </article>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h2>Core Web Vitals &amp; Temuan Google PageSpeed</h2>
+            <ul class="check-list" id="psi-list">
+              <li class="check-item"><span>Menunggu hasil live dari server Google PageSpeed Insights (±10 detik)...</span><span class="pill pill-warn">Proses</span></li>
+            </ul>
+          </article>
+          <article class="panel">
+            <h2>SEO Teknis &amp; Metadata HTML</h2>
+            <ul class="check-list" id="seo-list"></ul>
+          </article>
+        </div>
+
+        <div class="cta-box">
+          <div>
+            <strong>Skor keamanan, DNS, atau performa website bisnismu masih kuning/merah?</strong>
+            <div class="muted">Saya membantu audit menyeluruh dan optimasi web hingga 95–100 Lighthouse dengan biaya server ringan.</div>
+          </div>
+          <a class="btn btn-primary" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Diskusi Perbaikan Web ↗</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-row">
+        <span>Dikembangkan oleh <strong>M. Farkhan Maulana</strong> · Google PageSpeed Insights API + Cloudflare DoH + Astro 7.</span>
+        <div class="footer-links">
+          <a href="https://farkhanmaul.id">farkhanmaul.id</a>
+          <a href="https://data.farkhanmaul.id">PusatData</a>
+          <a href="https://pantauuang.farkhanmaul.id">PantauUang</a>
+          <a href="https://github.com/farkhanmaul/pantauweb" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline src="/js/app.js" defer></script>
+  </body>
+</html>
