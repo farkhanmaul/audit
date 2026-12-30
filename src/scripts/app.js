@@ -399,7 +399,7 @@
   }
 
   // =========================================================================
-  // 2. PERSON — 20-DOMAIN INDIVIDUAL PROFILE DOSSIER (/person/)
+  // 2. PERSON — FACTS-ONLY OSINT PROFILE (/person/)
   // =========================================================================
   const personForm = document.getElementById('person-form');
   if (personForm) {
@@ -410,6 +410,11 @@
     const txt = document.getElementById('person-status-text');
     const acts = document.getElementById('person-actions');
     const resArea = document.getElementById('person-results');
+    const emptyBox = document.getElementById('person-empty');
+    const emptyTitle = document.getElementById('person-empty-title');
+    const emptyDesc = document.getElementById('person-empty-desc');
+    const dossierWrap = document.getElementById('person-dossier');
+    const sectionsWrap = document.getElementById('person-sections');
     const scopeBar = document.getElementById('person-scope');
     const loader = document.getElementById('person-loader');
     const loaderTitle = document.getElementById('person-loader-title');
@@ -417,10 +422,10 @@
     const stepEls = [...document.querySelectorAll('[data-pstep]')];
     const tabBtns = [...document.querySelectorAll('[data-dtab]')];
     const tabPanels = [...document.querySelectorAll('[data-dpanel]')];
+    const dtabSources = document.getElementById('dtab-sources');
     let pTimerId = null;
     let pStepIds = [];
 
-    // 6-Tab switcher
     const activateTab = (name) => {
       tabBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.dtab === name));
       tabPanels.forEach((p) => p.classList.toggle('is-active', p.dataset.dpanel === name));
@@ -428,10 +433,9 @@
     tabBtns.forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.dtab)));
 
     const stageTitles = [
-      'Menyusun 4 query riset multi-sudut...',
-      'Menelusuri web publik, GitHub & situs pribadi...',
-      'Verifikasi lintas sumber & disambiguasi...',
-      'Menyusun profil 20 domain dengan AI...',
+      'Menyusun query OSINT...',
+      'Mengambil sumber web & GitHub...',
+      'Mengekstrak fakta terverifikasi...',
     ];
 
     function startPersonLoader(query) {
@@ -445,7 +449,7 @@
       if (loaderTimer) loaderTimer.textContent = '0.0s';
 
       const activateStep = (idx) => {
-        if (loaderTitle) loaderTitle.textContent = `${stageTitles[idx] || stageTitles[3]} ("${query}")`;
+        if (loaderTitle) loaderTitle.textContent = `${stageTitles[idx] || stageTitles[2]} ("${query}")`;
         stepEls.forEach((el, i) => {
           el.classList.remove('is-active', 'is-done');
           if (i < idx) el.classList.add('is-done');
@@ -457,7 +461,6 @@
       pStepIds = [
         setTimeout(() => activateStep(1), 500),
         setTimeout(() => activateStep(2), 1800),
-        setTimeout(() => activateStep(3), 3000),
       ];
       pTimerId = setInterval(() => {
         if (loaderTimer) loaderTimer.textContent = `${((Date.now() - t0) / 1000).toFixed(1)}s`;
@@ -483,43 +486,9 @@
       const cite = opts.cite ? safeHref(opts.cite) : null;
       const valHtml = link
         ? `<a class="kv-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(val)} ↗</a>`
-        : opts.pill
-          ? `<span class="pill ${opts.pill}">${esc(val)}</span>`
-          : esc(val);
+        : esc(val);
       const citeHtml = cite ? `<a class="kv-cite" href="${esc(cite)}" target="_blank" rel="noopener noreferrer">[sumber ↗]</a>` : '';
       return `<dt>${esc(label)}</dt><dd>${valHtml}${citeHtml}</dd>`;
-    };
-
-    const renderKvWithUnverified = (dlId, boxId, sumId, listId, entries) => {
-      const dl = document.getElementById(dlId);
-      const box = document.getElementById(boxId);
-      const sum = document.getElementById(sumId);
-      const list = document.getElementById(listId);
-      const filled = entries.filter((e) => e.val && String(e.val).trim());
-      const missing = entries.filter((e) => !e.val || !String(e.val).trim()).map((e) => e.label);
-
-      if (dl) {
-        dl.innerHTML = filled.length
-          ? filled.map((e) => kvRow(e.label, e.val, e)).join('')
-          : '<dt>Status</dt><dd class="muted">Belum ditemukan di sumber publik.</dd>';
-      }
-      if (box && sum && list) {
-        if (missing.length) {
-          box.hidden = false;
-          sum.textContent = `Belum ditemukan di sumber publik (${missing.length} field)`;
-          list.textContent = missing.join(' · ');
-        } else {
-          box.hidden = true;
-        }
-      }
-    };
-
-    const pillForLevel = (val) => {
-      const v = String(val || '').toLowerCase();
-      if (v.includes('tinggi') || v.includes('konsisten') || v.includes('tidak ada')) return 'pill-ok';
-      if (v.includes('sedang') || v.includes('sebagian') || v.includes('perlu')) return 'pill-warn';
-      if (v.includes('rendah') || v.includes('konflik')) return 'pill-fail';
-      return 'pill-soon';
     };
 
     async function runPersonSearch(query) {
@@ -536,16 +505,27 @@
         if (!res.ok || !d?.ok) throw new Error(d?.error || `Server error HTTP ${res.status}`);
         lastPerson = d;
 
-        const p = d.profile || {};
-        const basic = p.basic || {};
-        const loc = p.location || {};
-        const contacts = p.contacts || {};
-        const career = p.career || {};
-        const skills = p.skills || {};
-        const fp = p.digitalFootprint || {};
-        const reg = p.regulatoryAndPublicRecords || {};
-        const risk = p.dueDiligenceAndRisk || {};
-        const meta = d.metadata || {};
+        const r = d.result || {};
+        const basic = r.basic || {};
+        const contacts = r.contacts || {};
+        const srcs = Array.isArray(d.sources) ? d.sources : [];
+
+        stopPersonLoader(true);
+        if (bar) bar.hidden = false;
+        if (resArea) resArea.hidden = false;
+
+        if (!r.found) {
+          if (dossierWrap) dossierWrap.hidden = true;
+          if (emptyBox) emptyBox.hidden = false;
+          if (emptyTitle) emptyTitle.textContent = `Data publik "${d.query}" tidak ditemukan`;
+          if (emptyDesc) emptyDesc.textContent = 'Tidak ada sumber terbuka yang merujuk langsung ke subjek tersebut. Coba tambahkan kata kunci seperti instansi, kota, atau username.';
+          if (txt) txt.textContent = `Selesai — tidak ditemukan kecocokan publik (${(d.durationMs / 1000).toFixed(1)}s)`;
+          if (acts) acts.hidden = true;
+          return;
+        }
+
+        if (emptyBox) emptyBox.hidden = true;
+        if (dossierWrap) dossierWrap.hidden = false;
 
         const displayName = basic.fullName || d.query;
         const initials = displayName
@@ -555,13 +535,12 @@
           .map((w) => w[0].toUpperCase())
           .join('');
 
-        // Print header
         const pTitle = document.getElementById('person-print-title');
         const pMeta = document.getElementById('person-print-meta');
         if (pTitle) pTitle.textContent = `Profil Publik — ${displayName}`;
-        if (pMeta) pMeta.textContent = `${meta.caseId || ''} · ${d.checkedAt}`;
+        if (pMeta) pMeta.textContent = `${srcs.length} sumber · ${d.checkedAt}`;
 
-        // Profile Hero Card
+        // Profile Hero
         const avEl = document.getElementById('person-avatar');
         if (avEl) {
           const avUrl = safeHref(d.avatarUrl);
@@ -572,43 +551,33 @@
         const nameEl = document.getElementById('person-name');
         if (nameEl) nameEl.textContent = displayName;
 
-        const confEl = document.getElementById('person-conf');
-        if (confEl) {
-          const c = String(basic.identityConfidence || risk.confidenceLevel || 'sedang').toLowerCase();
-          confEl.className = `pill ${pillForLevel(c)}`;
-          confEl.textContent = `Keyakinan ${c}`;
-        }
-
         const hlEl = document.getElementById('person-headline');
         if (hlEl) {
-          const parts = [basic.headline || career.currentRole, career.currentCompany].filter(Boolean);
-          hlEl.textContent = parts.join(' · ') || 'Profil Individu Publik';
+          hlEl.textContent = basic.headline || '';
+          hlEl.hidden = !basic.headline;
         }
 
         const metaRow = document.getElementById('person-meta-row');
         if (metaRow) {
-          const locStr = [loc.city, loc.province, loc.country].filter(Boolean).join(', ');
           const items = [
-            locStr ? `Lokasi: ${locStr}` : null,
-            basic.nationality ? `Kewarganegaraan: ${basic.nationality}` : null,
-            Array.isArray(basic.languages) && basic.languages.length ? `Bahasa: ${basic.languages.join(', ')}` : null,
-            `${d.sources?.length || 0} sumber publik`,
+            basic.location || null,
+            basic.nationality || null,
+            Array.isArray(basic.aliases) && basic.aliases.length ? basic.aliases.map((a) => `@${String(a).replace(/^@/, '')}`).join(', ') : null,
+            `${srcs.length} sumber`,
           ].filter(Boolean);
           metaRow.innerHTML = items.map((i) => `<span class="profile-meta-item">${esc(i)}</span>`).join('');
         }
 
-        const compVal = document.getElementById('person-complete-val');
-        const idTag = document.getElementById('person-id-tag');
-        if (compVal) compVal.textContent = `${meta.dataCompleteness ?? 0}%`;
-        if (idTag) idTag.textContent = meta.profileId || '—';
-
         const sumEl = document.getElementById('person-summary');
-        if (sumEl) sumEl.textContent = basic.summary || 'Ringkasan belum tersedia.';
+        if (sumEl) {
+          sumEl.textContent = basic.summary || '';
+          sumEl.hidden = !basic.summary;
+        }
 
+        const profiles = Array.isArray(r.profiles) ? r.profiles : [];
         const qlEl = document.getElementById('person-quick-links');
         if (qlEl) {
-          const plats = Array.isArray(fp.platforms) ? fp.platforms : [];
-          qlEl.innerHTML = plats
+          qlEl.innerHTML = profiles
             .slice(0, 6)
             .map((x) => {
               const u = safeHref(x.url);
@@ -617,47 +586,69 @@
             .join('');
         }
 
-        // TAB 1: RINGKASAN
-        renderKvWithUnverified('kv-basic', 'unv-basic', 'unv-basic-sum', 'unv-basic-list', [
+        // Dynamic Sections — ONLY render cards that have actual OSINT facts
+        const cards = [];
+
+        // 1. Identitas & Kontak
+        const kvEntries = [
           { label: 'Nama Lengkap', val: basic.fullName },
-          { label: 'Nama Panggilan', val: basic.nickname },
-          { label: 'Nama Alias / Handle', val: Array.isArray(basic.aliases) && basic.aliases.length ? basic.aliases.join(', ') : null },
-          { label: 'Tempat, Tgl Lahir', val: [basic.birthPlace, basic.birthDate].filter(Boolean).join(', ') || null },
-          { label: 'Jenis Kelamin', val: basic.gender },
+          { label: 'Alias / Username', val: Array.isArray(basic.aliases) && basic.aliases.length ? basic.aliases.join(', ') : null },
+          { label: 'Domisili', val: basic.location },
           { label: 'Kewarganegaraan', val: basic.nationality },
-          { label: 'Bahasa Dikuasai', val: Array.isArray(basic.languages) && basic.languages.length ? basic.languages.join(', ') : null },
-        ]);
+          { label: 'Bahasa', val: Array.isArray(basic.languages) && basic.languages.length ? basic.languages.join(', ') : null },
+          { label: 'Email Publik', val: contacts.email, cite: contacts.sourceUrl },
+          { label: 'Telepon Publik', val: contacts.phone, cite: contacts.sourceUrl },
+          { label: 'Website', val: contacts.website, href: contacts.website },
+        ].filter((e) => e.val && String(e.val).trim());
 
-        renderKvWithUnverified('kv-contact', 'unv-contact', 'unv-contact-sum', 'unv-contact-list', [
-          { label: 'Domisili', val: [loc.city, loc.province, loc.country].filter(Boolean).join(', ') || null, cite: loc.sourceUrl },
-          { label: 'Alamat Kantor Publik', val: loc.officeAddress, cite: loc.sourceUrl },
-          { label: 'Email Profesional', val: contacts.professionalEmail, cite: contacts.sourceUrl },
-          { label: 'Email Publik', val: contacts.publicEmail, cite: contacts.sourceUrl },
-          { label: 'Telepon Publik', val: contacts.publicPhone, cite: contacts.sourceUrl },
-          { label: 'Website Pribadi', val: contacts.personalWebsite, href: contacts.personalWebsite },
-          { label: 'Website Perusahaan', val: contacts.companyWebsite, href: contacts.companyWebsite },
-          { label: 'Kontak Bisnis', val: contacts.businessContact, cite: contacts.sourceUrl },
-        ]);
+        if (kvEntries.length) {
+          cards.push(`<article class="panel"><div class="panel-head"><h3>Identitas &amp; Kontak</h3></div><dl class="kv-table">${kvEntries.map((e) => kvRow(e.label, e.val, e)).join('')}</dl></article>`);
+        }
 
-        const skEl = document.getElementById('person-skills');
-        if (skEl) {
-          const blocks = [];
-          const addTagGroup = (lbl, arr, accent = false) => {
-            if (!Array.isArray(arr) || !arr.length) return;
-            blocks.push(
-              `<div><div class="skill-group-lbl">${esc(lbl)}</div><div class="tag-row">${arr
-                .map((t) => `<span class="skill-tag ${accent ? 'skill-tag-accent' : ''}">${esc(t)}</span>`)
-                .join('')}</div></div>`
-            );
-          };
-          addTagGroup('Spesialisasi', skills.specializations, true);
-          addTagGroup('Bahasa Pemrograman', skills.programming);
-          addTagGroup('Keahlian Teknis & Tools', [...(skills.technical || []), ...(skills.tools || [])]);
-          addTagGroup('Soft Skills', skills.soft);
-          addTagGroup('Sertifikasi & Lisensi', skills.certifications, true);
-          if (Array.isArray(skills.projects) && skills.projects.length) {
-            blocks.push(
-              `<div><div class="skill-group-lbl">Portofolio &amp; Proyek Utama</div><div class="entity-list">${skills.projects
+        // 2. Karier & Pendidikan (2-col if both exist, 1-col if only one)
+        const careerList = Array.isArray(r.career) ? r.career : [];
+        const eduList = Array.isArray(r.education) ? r.education : [];
+        const careerCard = careerList.length
+          ? `<article class="panel"><div class="panel-head"><h3>Karier</h3></div><div class="timeline">${careerList
+              .map((c) => {
+                const u = safeHref(c.sourceUrl);
+                return `<div class="tl-item"><div class="tl-top"><span class="tl-title">${esc(c.role || 'Peran')}</span><span class="tl-period">${esc(c.period || '')}</span></div>${
+                  c.company ? `<div class="tl-sub">${esc(c.company)}</div>` : ''
+                }${c.detail ? `<p class="tl-desc">${esc(c.detail)}</p>` : ''}${
+                  u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''
+                }</div>`;
+              })
+              .join('')}</div></article>`
+          : '';
+        const eduCard = eduList.length
+          ? `<article class="panel"><div class="panel-head"><h3>Pendidikan</h3></div><div class="timeline">${eduList
+              .map((e) => {
+                const u = safeHref(e.sourceUrl);
+                return `<div class="tl-item"><div class="tl-top"><span class="tl-title">${esc(e.institution || 'Institusi')}</span><span class="tl-period">${esc(e.period || '')}</span></div>${
+                  e.detail ? `<div class="tl-sub">${esc(e.detail)}</div>` : ''
+                }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
+              })
+              .join('')}</div></article>`
+          : '';
+        if (careerCard && eduCard) cards.push(`<div class="two-col">${careerCard}${eduCard}</div>`);
+        else if (careerCard) cards.push(careerCard);
+        else if (eduCard) cards.push(eduCard);
+
+        // 3. Keahlian, Sertifikasi & Proyek
+        const skills = Array.isArray(r.skills) ? r.skills : [];
+        const certs = Array.isArray(r.certifications) ? r.certifications : [];
+        const projects = Array.isArray(r.projects) ? r.projects : [];
+        if (skills.length || certs.length || projects.length) {
+          const inner = [];
+          if (skills.length) {
+            inner.push(`<div><div class="skill-group-lbl">Keahlian</div><div class="tag-row">${skills.map((s) => `<span class="skill-tag">${esc(s)}</span>`).join('')}</div></div>`);
+          }
+          if (certs.length) {
+            inner.push(`<div><div class="skill-group-lbl">Sertifikasi</div><div class="tag-row">${certs.map((c) => `<span class="skill-tag skill-tag-accent">${esc(c)}</span>`).join('')}</div></div>`);
+          }
+          if (projects.length) {
+            inner.push(
+              `<div><div class="skill-group-lbl">Proyek</div><div class="entity-list">${projects
                 .map((pr) => {
                   const u = safeHref(pr.url);
                   return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(pr.name)}</span>${
@@ -667,222 +658,77 @@
                 .join('')}</div></div>`
             );
           }
-          skEl.innerHTML = blocks.length ? blocks.join('') : '<p class="empty-state">Data keahlian dan proyek belum ditemukan di sumber publik.</p>';
+          cards.push(`<article class="panel"><div class="panel-head"><h3>Keahlian &amp; Proyek</h3></div><div class="skills-wrap">${inner.join('')}</div></article>`);
         }
 
-        // TAB 2: KARIER & PENDIDIKAN
-        const kvCareerNow = document.getElementById('kv-career-now');
-        if (kvCareerNow) {
-          const nowRows = [
-            { label: 'Jabatan Saat Ini', val: career.currentRole },
-            { label: 'Perusahaan', val: career.currentCompany },
-            { label: 'Industri', val: career.industry },
-            { label: 'Lokasi Kerja', val: career.workLocation },
-            { label: 'Status Pekerjaan', val: career.employmentStatus },
-          ].filter((x) => x.val);
-          kvCareerNow.innerHTML = nowRows.map((r) => kvRow(r.label, r.val)).join('');
-          kvCareerNow.hidden = nowRows.length === 0;
+        // 4. Bisnis, Organisasi & Publikasi
+        const bizOrg = Array.isArray(r.businessAndOrg) ? r.businessAndOrg : [];
+        const pubs = Array.isArray(r.publications) ? r.publications : [];
+        if (bizOrg.length || pubs.length) {
+          const items = [
+            ...bizOrg.map((b) => {
+              const u = safeHref(b.sourceUrl);
+              return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(b.name)}</span><span class="pill pill-info">${esc(b.type || 'Afiliasi')}</span></div>${
+                b.role ? `<div class="tl-sub">${esc(b.role)}</div>` : ''
+              }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
+            }),
+            ...pubs.map((p) => {
+              const u = safeHref(p.url);
+              return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(p.title)}</span><span class="tl-period">${esc(p.date || '')}</span></div>${
+                p.publisher ? `<div class="tl-sub">${esc(p.publisher)}</div>` : ''
+              }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : ''}</div>`;
+            }),
+          ];
+          cards.push(`<article class="panel"><div class="panel-head"><h3>Organisasi, Bisnis &amp; Publikasi</h3></div><div class="entity-list">${items.join('')}</div></article>`);
         }
 
-        const tlCareer = document.getElementById('tl-career');
-        if (tlCareer) {
-          const exp = Array.isArray(career.experience) ? career.experience : [];
-          tlCareer.innerHTML = exp.length
-            ? exp
-                .map((e) => {
-                  const u = safeHref(e.sourceUrl);
-                  return `<div class="tl-item"><div class="tl-top"><span class="tl-title">${esc(e.role || 'Peran')}</span><span class="tl-period">${esc(e.period || '')}</span></div>${
-                    e.company || e.location ? `<div class="tl-sub">${esc([e.company, e.location].filter(Boolean).join(' · '))}</div>` : ''
-                  }${e.summary ? `<p class="tl-desc">${esc(e.summary)}</p>` : ''}${
-                    u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''
-                  }</div>`;
-                })
-                .join('')
-            : '<p class="empty-state">Riwayat pekerjaan belum ditemukan secara rinci di sumber publik.</p>';
+        // 5. Digital Footprint
+        if (profiles.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Digital Footprint</h3></div><div class="platform-grid">${profiles
+              .map((x) => {
+                const u = safeHref(x.url);
+                return `<a class="platform-card" href="${esc(u || '#')}" target="_blank" rel="noopener noreferrer"><span class="platform-name">${esc(x.platform || 'Platform')}</span><span class="platform-val">${esc(x.label || x.url)}</span><span class="src-link">${esc((u || '').replace(/^https?:\/\//, '').slice(0, 42))} ↗</span></a>`;
+              })
+              .join('')}</div></article>`
+          );
         }
 
-        const tlEdu = document.getElementById('tl-edu');
-        if (tlEdu) {
-          const edu = Array.isArray(p.education) ? p.education : [];
-          tlEdu.innerHTML = edu.length
-            ? edu
-                .map((e) => {
-                  const u = safeHref(e.sourceUrl);
-                  const sub = [e.level, e.major || e.faculty, e.degree, e.status].filter(Boolean).join(' · ');
-                  return `<div class="tl-item"><div class="tl-top"><span class="tl-title">${esc(e.institution || 'Institusi')}</span><span class="tl-period">${esc(e.period || '')}</span></div>${
-                    sub ? `<div class="tl-sub">${esc(sub)}</div>` : ''
-                  }${e.achievements || e.location ? `<p class="tl-desc">${esc([e.location, e.achievements].filter(Boolean).join(' — '))}</p>` : ''}${
-                    u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''
-                  }</div>`;
-                })
-                .join('')
-            : '<p class="empty-state">Riwayat pendidikan/kampus belum ditemukan di sumber publik. Coba tambahkan nama kampus atau kota di pencarian.</p>';
+        // 6. Catatan Publik / Regulasi (ONLY if actually found!)
+        const pubRecs = Array.isArray(r.publicRecords) ? r.publicRecords : [];
+        if (pubRecs.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Catatan Publik &amp; Regulasi</h3></div><div class="entity-list">${pubRecs
+              .map((x) => {
+                const u = safeHref(x.sourceUrl);
+                return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(x.type || 'Catatan')}</span></div><p class="tl-desc">${esc(x.detail)}</p>${
+                  u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''
+                }</div>`;
+              })
+              .join('')}</div></article>`
+          );
         }
 
-        const tlChrono = document.getElementById('tl-chrono');
-        if (tlChrono) {
-          const ch = Array.isArray(p.timeline) ? p.timeline : [];
-          tlChrono.innerHTML = ch.length
-            ? ch
-                .map((c) => `<div class="tl-item"><div class="tl-top"><span class="tl-title">${esc(c.event || '')}</span><span class="tl-period">${esc(c.period || '')}</span></div><div class="tl-sub">${esc(c.category || 'Aktivitas')}</div></div>`)
-                .join('')
-            : '<p class="empty-state">Kronologi bertanggal belum tersedia di sumber publik.</p>';
-        }
+        if (sectionsWrap) sectionsWrap.innerHTML = cards.join('');
 
-        // TAB 3: BISNIS & MEDIA
-        const listBiz = document.getElementById('list-business');
-        if (listBiz) {
-          const biz = Array.isArray(p.businessAndEntities) ? p.businessAndEntities : [];
-          listBiz.innerHTML = biz.length
-            ? biz
-                .map((b) => {
-                  const u = safeHref(b.sourceUrl || b.website);
-                  return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(b.entityName)}</span><span class="pill pill-info">${esc(b.role || 'Afiliasi')}</span></div><div class="tl-sub">${esc([b.sector, b.status].filter(Boolean).join(' · '))}</div>${
-                    b.registryNote ? `<p class="tl-desc">${esc(b.registryNote)}</p>` : ''
-                  }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
-                })
-                .join('')
-            : '<p class="empty-state">Tidak ditemukan afiliasi bisnis/direksi/komisaris pada sumber publik yang ditelusuri.</p>';
-        }
-
-        const listOrg = document.getElementById('list-org');
-        if (listOrg) {
-          const orgs = Array.isArray(p.organizations) ? p.organizations : [];
-          listOrg.innerHTML = orgs.length
-            ? orgs
-                .map((o) => {
-                  const u = safeHref(o.sourceUrl);
-                  return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(o.name)}</span><span class="tl-period">${esc(o.period || '')}</span></div><div class="tl-sub">${esc(o.role || 'Anggota')}</div>${
-                    u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''
-                  }</div>`;
-                })
-                .join('')
-            : '<p class="empty-state">Keanggotaan organisasi/alumni/komunitas belum ditemukan di sumber publik.</p>';
-        }
-
-        const listPub = document.getElementById('list-pub');
-        if (listPub) {
-          const pubs = Array.isArray(p.publicationsAndMedia) ? p.publicationsAndMedia : [];
-          listPub.innerHTML = pubs.length
-            ? pubs
-                .map((x) => {
-                  const u = safeHref(x.url);
-                  return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(x.title)}</span><span class="pill pill-info">${esc(x.type || 'Media')}</span></div><div class="tl-sub">${esc([x.publisher, x.date].filter(Boolean).join(' · '))}</div>${
-                    u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka tautan ↗</a>` : ''
-                  }</div>`;
-                })
-                .join('')
-            : '<p class="empty-state">Belum ada artikel berita, jurnal, wawancara, atau publikasi media yang terindeks.</p>';
-        }
-
-        // TAB 4: DIGITAL FOOTPRINT
-        const fpCons = document.getElementById('fp-consistency');
-        if (fpCons) {
-          fpCons.textContent = fp.crossPlatformConsistency || 'Belum dinilai';
-          fpCons.className = `pill ${pillForLevel(fp.crossPlatformConsistency)}`;
-        }
-        const fpUsers = document.getElementById('fp-usernames');
-        if (fpUsers) {
-          const us = Array.isArray(fp.usernames) ? fp.usernames : [];
-          fpUsers.innerHTML = us.map((u) => `<span class="skill-tag skill-tag-accent">@${esc(String(u).replace(/^@/, ''))}</span>`).join('');
-        }
-        const fpPlats = document.getElementById('fp-platforms');
-        if (fpPlats) {
-          const plats = Array.isArray(fp.platforms) ? fp.platforms : [];
-          fpPlats.innerHTML = plats.length
-            ? plats
-                .map((x) => {
-                  const u = safeHref(x.url);
-                  return `<a class="platform-card" href="${esc(u || '#')}" target="_blank" rel="noopener noreferrer"><span class="platform-name">${esc(x.platform || 'Platform')}</span><span class="platform-val">${esc(x.label || x.url)}</span><span class="src-link">${esc((u || '').replace(/^https?:\/\//, '').slice(0, 42))} ↗</span></a>`;
-                })
-                .join('')
-            : '<p class="empty-state">Belum ada profil lintas platform yang terkonfirmasi.</p>';
-        }
-
-        // TAB 5: RISIKO & KEPATUHAN
-        const kvRisk = document.getElementById('kv-risk');
-        if (kvRisk) {
-          kvRisk.innerHTML = [
-            kvRow('Konsistensi Identitas', risk.identityConsistency || 'Belum tersedia', { pill: pillForLevel(risk.identityConsistency) }),
-            kvRow('Konsistensi Karier', risk.careerConsistency || 'Belum tersedia', { pill: pillForLevel(risk.careerConsistency) }),
-            kvRow('Konsistensi Pendidikan', risk.educationConsistency || 'Belum tersedia', { pill: pillForLevel(risk.educationConsistency) }),
-            kvRow('Kualitas Sumber', risk.sourceQuality || 'Sedang', { pill: pillForLevel(risk.sourceQuality) }),
-            kvRow('Dasar Penilaian', risk.assessmentReason || 'Berdasarkan kecocokan lintas sumber terbuka.'),
-          ].join('');
-        }
-        const riskNotes = document.getElementById('risk-notes');
-        if (riskNotes) {
-          const items = [];
-          if (Array.isArray(risk.anomalies) && risk.anomalies.length) {
-            items.push(`<div class="entity-item"><div class="skill-group-lbl">Anomali / Catatan</div><p class="tl-desc">${esc(risk.anomalies.join(' · '))}</p></div>`);
-          }
-          if (Array.isArray(risk.conflicts) && risk.conflicts.length) {
-            items.push(`<div class="entity-item"><div class="skill-group-lbl">Kontradiksi Data</div><p class="tl-desc">${esc(risk.conflicts.join(' · '))}</p></div>`);
-          }
-          if (Array.isArray(risk.nextVerificationSteps) && risk.nextVerificationSteps.length) {
-            items.push(`<div class="entity-item"><div class="skill-group-lbl">Rekomendasi Verifikasi Lanjutan</div><p class="tl-desc">${esc(risk.nextVerificationSteps.join(' · '))}</p></div>`);
-          }
-          riskNotes.innerHTML = items.join('');
-        }
-
-        const kvComp = document.getElementById('kv-compliance');
-        if (kvComp) {
-          kvComp.innerHTML = [
-            kvRow('Verifikasi Identitas Resmi', 'Belum diverifikasi dokumen (hanya OSINT publik)', { pill: 'pill-soon' }),
-            kvRow('Putusan Pengadilan Publik', reg.courtRecords || 'Tidak ditemukan di sumber publik', { pill: pillForLevel(reg.courtRecords) }),
-            kvRow('Sanksi Regulator / Admin', reg.administrativeSanctions || 'Tidak ditemukan di sumber publik', { pill: pillForLevel(reg.administrativeSanctions) }),
-            kvRow('Status Kepatuhan Publik', reg.complianceStatus || 'Tidak ada temuan negatif publik', { pill: pillForLevel(reg.complianceStatus) }),
-            kvRow('Profil Finansial Terbatas', 'Tidak diakses (memerlukan otorisasi & sumber berwenang)', { pill: 'pill-soon' }),
-          ].join('');
-        }
-
-        // TAB 6: SUMBER & META
-        const kvCase = document.getElementById('kv-case');
-        if (kvCase) {
-          kvCase.innerHTML = [
-            kvRow('Case ID', meta.caseId || '—'),
-            kvRow('Subjek Pemeriksaan', meta.subject || displayName),
-            kvRow('Tujuan', meta.purpose || 'Riset profil publik'),
-            kvRow('Status', meta.status || 'Selesai', { pill: 'pill-ok' }),
-            kvRow('Ruang Lingkup', meta.scope || 'OSINT publik'),
-            kvRow('Tanggal Pemeriksaan', String(meta.createdAt || d.checkedAt || '').replace('T', ' ').slice(0, 19) + ' UTC'),
-          ].join('');
-        }
-
-        const kvSys = document.getElementById('kv-sysmeta');
-        if (kvSys) {
-          kvSys.innerHTML = [
-            kvRow('Profile ID', meta.profileId || '—'),
-            kvRow('Kelengkapan Data', `${meta.dataCompleteness ?? 0}% (${meta.verifiedFieldCount ?? 0} terisi · ${meta.unverifiedFieldCount ?? 0} belum ditemukan)`),
-            kvRow('Konflik Data', `${meta.conflictingFieldCount ?? 0} temuan`),
-            kvRow('Model AI Sintesis', `${d.model || 'Fallback'}${d.fallbackUsed ? ' (fallback)' : ''}`),
-            kvRow('Klasifikasi Akses', meta.accessClassification || 'Public'),
-            kvRow('Retensi & Dasar Hukum', `${meta.dataRetention || 'Stateless'} · ${meta.legalBasis || 'Informasi publik'}`),
-          ].join('');
-        }
-
+        // TAB 2: SUMBER
+        if (dtabSources) dtabSources.textContent = `Sumber (${srcs.length})`;
         const srcMeta = document.getElementById('person-src-meta');
-        if (srcMeta) srcMeta.textContent = `${d.sources?.length || 0} sumber · ${(d.durationMs / 1000).toFixed(1)}s`;
+        if (srcMeta) srcMeta.textContent = `${srcs.length} URL · ${(d.durationMs / 1000).toFixed(1)}s`;
         const srcList = document.getElementById('person-src-list');
         if (srcList) {
-          const srcs = Array.isArray(d.sources) ? d.sources : [];
-          srcList.innerHTML = srcs.length
-            ? srcs
-                .map((s) => {
-                  const u = safeHref(s.url);
-                  return `<div class="entity-item"><div class="tl-top"><span class="tl-title">[${s.index}] ${esc(s.title)}</span><span class="pill ${pillForLevel(s.credibility)}">${esc(s.source)} · ${esc(s.credibility || 'umum')}</span></div>${
-                    s.excerpt ? `<p class="src-excerpt">${esc(s.excerpt)}…</p>` : ''
-                  }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)} ↗</a>` : ''}</div>`;
-                })
-                .join('')
-            : '<p class="empty-state">Tidak ada sumber referensi ditemukan.</p>';
+          srcList.innerHTML = srcs
+            .map((s) => {
+              const u = safeHref(s.url);
+              return `<div class="entity-item"><div class="tl-top"><span class="tl-title">[${s.index}] ${esc(s.title)}</span><span class="pill pill-info">${esc(s.source)}</span></div>${
+                u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)} ↗</a>` : ''
+              }</div>`;
+            })
+            .join('');
         }
 
-        activateTab('overview');
-        stopPersonLoader(true);
-        if (bar) bar.hidden = false;
-        if (resArea) resArea.hidden = false;
-        if (txt) txt.textContent = `Selesai — ${displayName} · ${d.sources?.length || 0} sumber (${(d.durationMs / 1000).toFixed(1)}s${d.model ? ` · ${d.model}` : ''})`;
+        activateTab('profile');
+        if (txt) txt.textContent = `Selesai — ${displayName} (${srcs.length} sumber · ${(d.durationMs / 1000).toFixed(1)}s${d.model ? ` · ${d.model}` : ''})`;
         if (acts) acts.hidden = false;
       } catch (err) {
         stopPersonLoader(false);
