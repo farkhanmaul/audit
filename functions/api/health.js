@@ -9,8 +9,9 @@ export async function onRequestGet({ env }) {
         gravatar: Boolean(env.GRAVATAR_API_KEY),
         googleKnowledgeGraph: Boolean(env.GOOGLE_KG_API_KEY),
         ipinfo: Boolean(env.IPINFO_TOKEN),
-        urlscan: Boolean(env.URLSCAN_API_KEY),
         virustotal: Boolean(env.VIRUSTOTAL_API_KEY),
+        github: Boolean(env.GITHUB_TOKEN),
+        urlscan: Boolean(env.URLSCAN_API_KEY),
       },
     },
     { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } }

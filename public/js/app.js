@@ -247,9 +247,17 @@
 
             const sb = d.reputation?.safeBrowsing;
             if (sb?.status === 'clean' || sb?.status === 'unsafe') {
-              rows.push(row('Google Safe Browsing', sb.status === 'clean' ? 'Tidak ada ancaman malware/phishing terdeteksi Google.' : `Ancaman: ${sb.matches.join(', ')}`, sb.status === 'clean' ? 'Aman' : 'Bahaya', sb.status === 'clean' ? 'pill-ok' : 'pill-fail'));
-            } else {
-              rows.push(row('Google Safe Browsing', 'Menunggu aktivasi Safe Browsing API di Google Cloud Console.', 'Pending Key', 'pill-soon'));
+              rows.push(row('Google Safe Browsing', sb.status === 'clean' ? 'Tidak ada malware/phishing terdeteksi Google.' : `Ancaman: ${sb.matches.join(', ')}`, sb.status === 'clean' ? 'Aman' : 'Bahaya', sb.status === 'clean' ? 'pill-ok' : 'pill-fail'));
+            }
+
+            const vt = d.reputation?.virustotal;
+            if (vt && (vt.status === 'clean' || vt.status === 'suspicious' || vt.status === 'malicious')) {
+              const vtCls = vt.status === 'clean' ? 'pill-ok' : vt.status === 'suspicious' ? 'pill-warn' : 'pill-fail';
+              rows.push(row('VirusTotal', `${vt.malicious} malicious · ${vt.suspicious} suspicious · ${vt.harmless}/${vt.totalEngines} engine bersih`, vt.status === 'clean' ? 'Bersih' : `${vt.malicious + vt.suspicious} Flag`, vtCls));
+            }
+
+            if (d.crux?.status === 'ok') {
+              rows.push(row('CrUX Real-User CWV', `LCP: ${d.crux.lcpMs ?? '—'}ms · INP: ${d.crux.inpMs ?? '—'}ms · CLS: ${d.crux.cls ?? '—'} · FCP: ${d.crux.fcpMs ?? '—'}ms`, 'CrUX', 'pill-ok'));
             }
 
             if (d.reputation?.greenHosting) {
