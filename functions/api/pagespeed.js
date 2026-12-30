@@ -23,7 +23,7 @@ export async function onRequestGet(context) {
   psiUrl.searchParams.set('key', env.PAGESPEED_API_KEY);
 
   const cache = caches.default;
-  const cacheKey = new Request(`https://pantauweb-cache.local/psi?url=${encodeURIComponent(check.url)}&strategy=${strategy}`);
+  const cacheKey = new Request(`https://auditweb-cache.local/psi?url=${encodeURIComponent(check.url)}&strategy=${strategy}`);
   const hit = await cache.match(cacheKey);
   if (hit) {
     const res = new Response(hit.body, hit);

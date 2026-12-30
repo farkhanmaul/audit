@@ -37,7 +37,7 @@ export async function onRequestGet(context) {
   try {
     pageRes = await fetch(targetUrl, {
       redirect: 'follow',
-      headers: { 'User-Agent': 'PantauWebAudit/1.0 (+https://pantauweb.farkhanmaul.id)' },
+      headers: { 'User-Agent': 'AuditWeb/2.0 (+https://audit.farkhanmaul.id)' },
     });
     const ct = pageRes.headers.get('content-type') || '';
     if (ct.includes('text/html')) {

@@ -1,0 +1,45 @@
+---
+import AuditLayout from '../../layouts/AuditLayout.astro';
+---
+
+<AuditLayout
+  title="AuditBot — Audit Webhook & Bot Endpoint | audit.farkhanmaul.id"
+  description="Modul pemeriksaan webhook TLS, latensi respons, keamanan header, dan ketahanan endpoint bot Telegram/Discord/WhatsApp."
+  canonical="https://audit.farkhanmaul.id/bot/"
+  activeTab="bot"
+  noindex={true}
+>
+  <section class="hero">
+    <div class="hero-kicker">
+      <span class="mono">audit.farkhanmaul.id/bot</span>
+      <span class="pill pill-soon">Dalam Pengembangan</span>
+    </div>
+    <h1>AuditBot — Audit Webhook &amp; Endpoint Bot</h1>
+    <p class="hero-sub">
+      Modul ini dirancang untuk memeriksa kesehatan teknis endpoint bot Telegram, Discord, maupun webhook otomasi bisnis sebelum dan sesudah rilis produksi.
+    </p>
+    <div class="topbar-actions">
+      <a class="btn btn-primary" href="/web/">← Gunakan AuditWeb Sekarang</a>
+      <a class="btn" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Request Fitur ↗</a>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <article class="panel">
+      <h2>Cakupan Pemeriksaan</h2>
+      <ul class="check-list">
+        <li class="check-item"><span>Validasi sertifikat TLS &amp; rantai SSL untuk webhook publik</span><span class="pill pill-soon">Planned</span></li>
+        <li class="check-item"><span>Pengukuran TTFB &amp; konsistensi respons di bawah batas timeout</span><span class="pill pill-soon">Planned</span></li>
+        <li class="check-item"><span>Cek eksposur endpoint tanpa autentikasi / secret token</span><span class="pill pill-soon">Planned</span></li>
+        <li class="check-item"><span>Kebersihan respons HTTP method &amp; rate-limit header</span><span class="pill pill-soon">Planned</span></li>
+      </ul>
+    </article>
+    <article class="panel">
+      <h2>Sementara Ini</h2>
+      <p class="muted">
+        Kamu sudah bisa menguji domain webhook atau API publik (TLS, DNSSEC, TTFB, dan security headers) menggunakan modul <strong>AuditWeb</strong>.
+      </p>
+      <p><a class="btn" href="/web/">Buka AuditWeb →</a></p>
+    </article>
+  </div>
+</AuditLayout>

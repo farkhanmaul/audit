@@ -192,7 +192,7 @@
   exportBtn?.addEventListener('click', () => {
     if (!lastAudit) return;
     const lines = [
-      `# Laporan Audit Live PantauWeb — ${lastAudit.finalUrl}`,
+      `# Laporan AuditWeb (audit.farkhanmaul.id) — ${lastAudit.finalUrl}`,
       `Tanggal: ${lastAudit.checkedAt}`,
       '',
       '## Skor Utama',
@@ -213,24 +213,25 @@
     const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/markdown;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `pantauweb-${lastAudit.host}.md`;
+    a.download = `auditweb-${lastAudit.host}.md`;
     a.click();
   });
 
   // Theme toggle
   const themeBtn = document.getElementById('theme-btn');
+  const themeLbl = document.getElementById('theme-lbl');
   try {
-    const t = localStorage.getItem('pw-theme');
+    const t = localStorage.getItem('audit-theme') || localStorage.getItem('pw-theme');
     if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
   } catch {}
   const syncTheme = () => {
-    if (themeBtn) themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️ Terang' : '🌙 Gelap';
+    if (themeLbl) themeLbl.textContent = document.documentElement.dataset.theme === 'dark' ? 'Terang' : 'Gelap';
   };
   syncTheme();
   themeBtn?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('pw-theme', next); } catch {}
+    try { localStorage.setItem('audit-theme', next); } catch {}
     syncTheme();
   });
 })();
