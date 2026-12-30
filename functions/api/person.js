@@ -73,33 +73,53 @@ function scoreSourceCredibility(url) {
   return 'umum';
 }
 
-async function githubFindUser(handle, cleanQuery, env) {
-  const hdrs = { 'User-Agent': 'audit.farkhanmaul.id/3.0', Accept: 'application/vnd.github+json' };
-  if (env.GITHUB_TOKEN) hdrs.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+async function ghApiGet(url, env, timeoutMs = 4500) {
+  const baseHdrs = { 'User-Agent': 'audit.farkhanmaul.id/3.0', Accept: 'application/vnd.github+json' };
+  if (env.GITHUB_TOKEN) {
+    try {
+      const r = await fetch(url, { headers: { ...baseHdrs, Authorization: `Bearer ${env.GITHUB_TOKEN}` }, signal: AbortSignal.timeout(timeoutMs) });
+      if (r.ok) return await r.json();
+      if (r.status !== 401 && r.status !== 403) return null;
+    } catch {
+      // fall through to unauthenticated
+    }
+  }
   try {
-    if (handle) {
-      const r = await fetch(`https://api.github.com/users/${encodeURIComponent(handle)}`, {
-        headers: hdrs,
+    const r = await fetch(url, { headers: baseHdrs, signal: AbortSignal.timeout(timeoutMs) });
+    if (r.ok) return await r.json();
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+async function githubFindUser(handle, cleanQuery, env) {
+  if (handle) {
+    const direct = await ghApiGet(`https://api.github.com/users/${encodeURIComponent(handle)}`, env, 4500);
+    if (direct?.login) return direct;
+    // Resilient public HTML fallback if API is 401/403 rate-limited on shared CF Worker IP
+    try {
+      const hr = await fetch(`https://github.com/${encodeURIComponent(handle)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AuditPerson/3.0; +https://audit.farkhanmaul.id)' },
         signal: AbortSignal.timeout(5000),
       });
-      if (r.ok) return await r.json();
+      if (hr.ok) {
+        const html = await hr.text();
+        const name = (html.match(/itemprop="name"[^>]*>([\s\S]*?)<\/span>/i)?.[1] || handle).trim();
+        const bio = (html.match(/class="p-note user-profile-bio[^>]*>[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>/i)?.[1] || '').replace(/<[^>]+>/g, '').trim();
+        const blog = html.match(/itemprop="url"[^>]*>[\s\S]*?<a[^>]+href="([^"]+)"/i)?.[1] || null;
+        const loc = (html.match(/itemprop="homeLocation"[^>]*>[\s\S]*?<span[^>]*>([\s\S]*?)<\/span>/i)?.[1] || '').trim();
+        const avatar = html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i)?.[1] || null;
+        return { login: handle, name, bio, blog, location: loc, avatar_url: avatar, html_url: `https://github.com/${handle}` };
+      }
+    } catch {
+      // ignore
     }
-    const sr = await fetch(`https://api.github.com/search/users?q=${encodeURIComponent(cleanQuery)}&per_page=2`, {
-      headers: hdrs,
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!sr.ok) return null;
-    const sd = await sr.json();
-    const top = sd.items?.[0];
-    if (!top?.login) return null;
-    const ur = await fetch(`https://api.github.com/users/${encodeURIComponent(top.login)}`, {
-      headers: hdrs,
-      signal: AbortSignal.timeout(5000),
-    });
-    return ur.ok ? await ur.json() : null;
-  } catch {
-    return null;
   }
+  const sd = await ghApiGet(`https://api.github.com/search/users?q=${encodeURIComponent(cleanQuery)}&per_page=2`, env, 4500);
+  const top = sd?.items?.[0];
+  if (top?.login) return await ghApiGet(`https://api.github.com/users/${encodeURIComponent(top.login)}`, env, 4500);
+  return null;
 }
 
 function buildGithubEvidence(user, repos, readmeText) {
@@ -539,7 +559,7 @@ export async function onRequestGet(context) {
     );
   }
 
-  const cacheKey = `https://auditweb-cache.local/v8/person-dossier?q=${encodeURIComponent(plan.clean.toLowerCase())}`;
+  const cacheKey = `https://auditweb-cache.local/v9/person-dossier?q=${encodeURIComponent(plan.clean.toLowerCase())}`;
   return withEdgeCache(context, cacheKey, 900, async () => {
     const t0 = Date.now();
 
@@ -552,17 +572,9 @@ export async function onRequestGet(context) {
     ]);
 
     // Wave 2 (strict <=4 concurrent connections): GitHub repos + README + personal site + Knowledge Graph
-    const ghHdrs = { 'User-Agent': 'audit.farkhanmaul.id/3.0', Accept: 'application/vnd.github+json' };
-    if (context.env.GITHUB_TOKEN) ghHdrs.Authorization = `Bearer ${context.env.GITHUB_TOKEN}`;
-
     const [ghRepos, ghReadme, siteEv, kgEv] = await Promise.all([
       ghUser?.login
-        ? fetch(`https://api.github.com/users/${encodeURIComponent(ghUser.login)}/repos?sort=updated&per_page=10`, {
-            headers: ghHdrs,
-            signal: AbortSignal.timeout(4500),
-          })
-            .then((r) => (r.ok ? r.json() : []))
-            .catch(() => [])
+        ? ghApiGet(`https://api.github.com/users/${encodeURIComponent(ghUser.login)}/repos?sort=updated&per_page=10`, context.env, 4500)
         : Promise.resolve([]),
       ghUser?.login
         ? fetch(`https://raw.githubusercontent.com/${encodeURIComponent(ghUser.login)}/${encodeURIComponent(ghUser.login)}/main/README.md`, {
