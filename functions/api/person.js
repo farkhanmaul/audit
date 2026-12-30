@@ -187,10 +187,31 @@ async function callAiSynthesis(cleanQuery, sources, env) {
   const userMessage = `<user_query>${cleanQuery}</user_query>\n\n<public_sources>\n${sourceBlock || 'Tidak ada sumber publik yang ditemukan.'}\n</public_sources>\n\nSusun JSON profil berdasarkan bukti di atas.`;
 
   const providers = [];
+  if (env.CEREBRAS_API_KEY) {
+    providers.push(
+      {
+        name: 'cerebras/gpt-oss-120b',
+        kind: 'openai',
+        url: 'https://api.cerebras.ai/v1/chat/completions',
+        key: env.CEREBRAS_API_KEY,
+        model: 'gpt-oss-120b',
+        jsonMode: true,
+      },
+      {
+        name: 'cerebras/qwen-3.8-27b',
+        kind: 'openai',
+        url: 'https://api.cerebras.ai/v1/chat/completions',
+        key: env.CEREBRAS_API_KEY,
+        model: 'qwen-3.8-27b',
+        jsonMode: true,
+      }
+    );
+  }
   if (env.GROQ_API_KEY) {
     providers.push(
       {
         name: 'groq/gpt-oss-120b',
+        kind: 'openai',
         url: 'https://api.groq.com/openai/v1/chat/completions',
         key: env.GROQ_API_KEY,
         model: 'openai/gpt-oss-120b',
@@ -198,6 +219,7 @@ async function callAiSynthesis(cleanQuery, sources, env) {
       },
       {
         name: 'groq/qwen3.8-27b',
+        kind: 'openai',
         url: 'https://api.groq.com/openai/v1/chat/completions',
         key: env.GROQ_API_KEY,
         model: 'qwen/qwen3.8-27b',
@@ -205,9 +227,20 @@ async function callAiSynthesis(cleanQuery, sources, env) {
       }
     );
   }
+  if (env.COHERE_API_KEY) {
+    providers.push({
+      name: 'cohere/command-a',
+      kind: 'cohere',
+      url: 'https://api.cohere.com/v2/chat',
+      key: env.COHERE_API_KEY,
+      model: 'command-a-03-2025',
+      jsonMode: true,
+    });
+  }
   if (env.OPENROUTER_API_KEY) {
     providers.push({
       name: 'openrouter/free',
+      kind: 'openai',
       url: 'https://openrouter.ai/api/v1/chat/completions',
       key: env.OPENROUTER_API_KEY,
       model: 'openrouter/free',
@@ -217,16 +250,28 @@ async function callAiSynthesis(cleanQuery, sources, env) {
 
   for (const p of providers) {
     try {
-      const body = {
-        model: p.model,
-        temperature: 0.1,
-        max_tokens: 1400,
-        messages: [
-          { role: 'system', content: SYSTEM_SKILL_PROMPT },
-          { role: 'user', content: userMessage },
-        ],
-      };
-      if (p.jsonMode) body.response_format = { type: 'json_object' };
+      const body =
+        p.kind === 'cohere'
+          ? {
+              model: p.model,
+              temperature: 0.1,
+              max_tokens: 1400,
+              response_format: { type: 'json_object' },
+              messages: [
+                { role: 'system', content: SYSTEM_SKILL_PROMPT },
+                { role: 'user', content: userMessage },
+              ],
+            }
+          : {
+              model: p.model,
+              temperature: 0.1,
+              max_tokens: 1400,
+              messages: [
+                { role: 'system', content: SYSTEM_SKILL_PROMPT },
+                { role: 'user', content: userMessage },
+              ],
+              ...(p.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+            };
 
       const res = await fetch(p.url, {
         method: 'POST',
@@ -235,11 +280,14 @@ async function callAiSynthesis(cleanQuery, sources, env) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(18000),
+        signal: AbortSignal.timeout(15000),
       });
       if (!res.ok) continue;
       const data = await res.json();
-      const rawText = data?.choices?.[0]?.message?.content || '';
+      const rawText =
+        p.kind === 'cohere'
+          ? data?.message?.content?.[0]?.text || ''
+          : data?.choices?.[0]?.message?.content || '';
       const parsed = extractJsonObject(rawText);
       if (parsed && typeof parsed === 'object') {
         return { ok: true, model: p.name, dossier: parsed };
@@ -285,7 +333,7 @@ export async function onRequestGet(context) {
     );
   }
 
-  const cacheKey = `https://auditweb-cache.local/v5/person-ai?q=${encodeURIComponent(plan.clean.toLowerCase())}`;
+  const cacheKey = `https://auditweb-cache.local/v6/person-ai?q=${encodeURIComponent(plan.clean.toLowerCase())}`;
   return withEdgeCache(context, cacheKey, 900, async () => {
     const t0 = Date.now();
 
