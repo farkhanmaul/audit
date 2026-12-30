@@ -244,8 +244,8 @@ async function fetchNetworkIntel(ip, env) {
   };
 }
 
-async function fetchReputation(host, targetUrl, env) {
-  const [greenRes, urlhausRes, safeRes] = await Promise.all([
+async function fetchReputation(host, apex, targetUrl, env) {
+  const [greenRes, urlhausRes, safeRes, vtRes] = await Promise.all([
     fetch(`https://api.thegreenwebfoundation.org/api/v3/greencheck/${encodeURIComponent(host)}`, {
       signal: AbortSignal.timeout(5000),
     })
@@ -277,6 +277,14 @@ async function fetchReputation(host, targetUrl, env) {
           .then(async (r) => ({ status: r.status, data: await r.json().catch(() => null) }))
           .catch(() => null)
       : Promise.resolve(null),
+    env.VIRUSTOTAL_API_KEY
+      ? fetch(`https://www.virustotal.com/api/v3/domains/${encodeURIComponent(apex)}`, {
+          headers: { 'x-apikey': env.VIRUSTOTAL_API_KEY },
+          signal: AbortSignal.timeout(5000),
+        })
+          .then(async (r) => (r.ok ? await r.json().catch(() => null) : null))
+          .catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   let safeBrowsing = { status: 'not_configured', matches: [] };
@@ -289,6 +297,23 @@ async function fetchReputation(host, targetUrl, env) {
     safeBrowsing = { status: 'api_disabled_in_gcp', matches: [] };
   }
 
+  let virustotal = { status: env.VIRUSTOTAL_API_KEY ? 'unavailable' : 'not_configured' };
+  const vtStats = vtRes?.data?.attributes?.last_analysis_stats;
+  if (vtStats) {
+    const malicious = Number(vtStats.malicious || 0);
+    const suspicious = Number(vtStats.suspicious || 0);
+    const harmless = Number(vtStats.harmless || 0);
+    const undetected = Number(vtStats.undetected || 0);
+    virustotal = {
+      status: malicious > 0 ? 'malicious' : suspicious > 0 ? 'suspicious' : 'clean',
+      malicious,
+      suspicious,
+      harmless,
+      totalEngines: malicious + suspicious + harmless + undetected,
+      reputation: vtRes?.data?.attributes?.reputation ?? 0,
+    };
+  }
+
   return {
     greenHosting: greenRes ? { green: Boolean(greenRes.green), hostedBy: greenRes.hosted_by || null } : null,
     urlhaus: urlhausRes
@@ -298,6 +323,7 @@ async function fetchReputation(host, targetUrl, env) {
         }
       : { status: 'unavailable', urlsCount: 0 },
     safeBrowsing,
+    virustotal,
   };
 }
 
@@ -363,7 +389,7 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: check.error }, { status: 400 });
   }
 
-  const cacheKey = `https://auditweb-cache.local/v4/deep?url=${encodeURIComponent(check.url)}`;
+  const cacheKey = `https://auditweb-cache.local/v5/deep?url=${encodeURIComponent(check.url)}`;
   return withEdgeCache(context, cacheKey, 1800, async () => {
     const dnsGuard = await assertPublicDns(check.host);
     if (!dnsGuard.ok) {
@@ -381,7 +407,7 @@ export async function onRequestGet(context) {
 
     const [network, reputation, crux, ssllabs] = await Promise.all([
       fetchNetworkIntel(primaryIp, context.env),
-      fetchReputation(check.host, check.url, context.env),
+      fetchReputation(check.host, check.apex, check.url, context.env),
       fetchCrux(check.origin, context.env),
       fetchSslLabsCached(check.host),
     ]);

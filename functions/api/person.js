@@ -193,7 +193,7 @@ export async function onRequestGet(context) {
     );
   }
 
-  const cacheKey = `https://auditweb-cache.local/v3/person?g=${encodeURIComponent(github)}&u=${encodeURIComponent(website)}&h=${encodeURIComponent(emailHash)}`;
+  const cacheKey = `https://auditweb-cache.local/v4/person?g=${encodeURIComponent(github)}&u=${encodeURIComponent(website)}&h=${encodeURIComponent(emailHash)}`;
   return withEdgeCache(context, cacheKey, 600, async () => {
     const [ghData, siteData, gravatarData] = await Promise.all([
       fetchGithubProfile(github, context.env),
