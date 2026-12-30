@@ -105,11 +105,15 @@ async function fetchWikipedia(namePhrase, coreTokens) {
     if (fullTxt.length < 120) continue;
 
     const photo = page.thumbnail?.source || null;
+    const validPhoto =
+      photo && (photo.startsWith('https://thumb.wikimedia.org/') || photo.startsWith('https://upload.wikimedia.org/'))
+        ? photo
+        : null;
     return {
       lang,
       title: page.title || best.title,
       url: page.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(best.title.replace(/ /g, '_'))}`,
-      photo: photo && photo.startsWith('https://upload.wikimedia.org/') ? photo : null,
+      photo: validPhoto,
       qid: page.pageprops?.wikibase_item || null,
       extract: fullTxt.slice(0, 5800),
     };
@@ -214,10 +218,12 @@ async function fetchOpenLibrary(namePhrase, coreTokens) {
   const books = [];
   const seen = new Set();
   for (const b of docs) {
-    const authors = (b.author_name || []).join(' ').toLowerCase();
-    // Require ALL core tokens (or at least 2 of 2+) to match author name to prevent false matches
-    const matched = coreTokens.filter((t) => authors.includes(t)).length;
-    if (matched < Math.min(coreTokens.length, 2)) continue;
+    // Match against a SINGLE author name so co-authors ("Timothy X" + "Ronald Y") never falsely merge!
+    const exactAuthor = (b.author_name || []).some((a) => {
+      const low = String(a || '').toLowerCase();
+      return coreTokens.every((t) => low.includes(t));
+    });
+    if (!exactAuthor) continue;
     const title = cleanStr(b.title);
     if (!title || seen.has(title.toLowerCase())) continue;
     seen.add(title.toLowerCase());
@@ -630,20 +636,15 @@ function sanitizeAndEnrichProfile(raw, wikidata, wiki, books, openAlex, handlePr
     (p) => p.url
   );
 
-  // Enrich works deterministically with verified OpenLibrary books & OpenAlex summary if missing
-  const extraWorks = (books || []).map((bk) => ({
-    title: bk.title,
-    type: 'Buku',
-    year: bk.year,
-    detail: 'Tercatat di katalog OpenLibrary',
-    sourceUrl: bk.url,
-  }));
-  if (openAlex?.worksCount) {
+  // Let AI decide which OpenLibrary/OpenAlex works truly fit the subject's identity & birth year;
+  // only add OpenAlex summary if AI didn't already capture it and it matches exact full name
+  const extraWorks = [];
+  if (openAlex?.worksCount && openAlex.affiliations?.length) {
     extraWorks.push({
       title: `${openAlex.worksCount} Publikasi Ilmiah (${openAlex.citedBy || 0} sitasi)`,
       type: 'Karya Ilmiah',
       year: null,
-      detail: openAlex.affiliations?.length ? `Afiliasi: ${openAlex.affiliations.join(', ')}` : 'Tercatat di indeks ilmiah OpenAlex',
+      detail: `Afiliasi: ${openAlex.affiliations.join(', ')}`,
       sourceUrl: openAlex.url,
     });
   }
