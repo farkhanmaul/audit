@@ -508,86 +508,30 @@ html[data-theme='dark'] .ico-sun { display: block; }
 .pill-info { background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); }
 .pill-soon { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
 
-.cta-box {
-  margin: 20px 0 26px;
-  padding: 18px 20px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
 /* =========================================================================
-   CAPABILITY / MODULE GRID (clean, zero redundant badges)
+   COMPACT SCOPE BAR (lightweight 1-line summary, zero visual clutter)
    ========================================================================= */
-.section-block {
-  margin-top: 8px;
-}
-
-.section-block + .section-block {
-  margin-top: 28px;
-}
-
-.strip-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.strip-head h2 {
-  margin: 0;
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.feature-grid {
+.scope-bar {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
-.feature-card {
+.scope-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px;
+  gap: 2px;
+  padding: 12px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
-  text-decoration: none;
-  transition: border-color 140ms ease;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
-a.feature-card:hover {
-  border-color: var(--ink);
-}
-
-.feature-card strong {
-  font-size: 0.92rem;
+.scope-item strong {
+  font-size: 0.84rem;
   color: var(--ink);
-}
-
-.feature-card p {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-  line-height: 1.5;
-  flex: 1;
-}
-
-.feature-foot {
-  margin-top: 4px;
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--muted);
 }
 
 .site-footer {
@@ -612,7 +556,7 @@ a.feature-card:hover {
 .print-head { display: none; }
 
 @media (max-width: 960px) {
-  .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scope-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .score-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .person-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -622,11 +566,10 @@ a.feature-card:hover {
   .two-col,
   .person-form { grid-template-columns: 1fr; }
   .topbar-inner { flex-wrap: wrap; padding: 10px 0; min-height: auto; }
-  .brand-domain { display: none; }
   .suite-nav { order: 3; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 6px; margin-top: 4px; }
   .suite-tab { padding: 6px 12px; }
-  .hero-band { padding: 26px 0 30px; }
-  .feature-grid { grid-template-columns: 1fr; }
+  .hero-band { padding: 24px 0 28px; }
+  .scope-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media print {

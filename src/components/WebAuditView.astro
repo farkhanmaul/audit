@@ -1,32 +1,30 @@
 <section class="hero-band no-print">
   <div class="container">
     <div class="hero-head">
-      <h1>Cek Kesehatan Website dalam Sekali Klik</h1>
-      <p class="hero-sub">
-        Uji kecepatan, keamanan header, DNS, sertifikat SSL, dan SEO domain publik secara langsung — gratis tanpa login.
-      </p>
+      <h1>Cek Website</h1>
+      <p class="hero-sub">Performa, keamanan header, DNS, SSL, dan SEO.</p>
     </div>
 
     <div class="scan-box">
       <form class="audit-form" id="audit-form">
-        <label class="sr-only" for="url-input">URL atau domain target</label>
+        <label class="sr-only" for="url-input">Domain atau URL</label>
         <input
           type="text"
           id="url-input"
           class="url-input"
-          placeholder="Masukkan domain, misal: farkhanmaul.id"
+          placeholder="farkhanmaul.id"
           value="https://farkhanmaul.id"
           required
         />
-        <select id="strategy-select" class="select" aria-label="Perangkat uji PageSpeed">
-          <option value="mobile">Mobile (Google PSI)</option>
-          <option value="desktop">Desktop (Google PSI)</option>
+        <select id="strategy-select" class="select" aria-label="Perangkat uji">
+          <option value="mobile">Mobile</option>
+          <option value="desktop">Desktop</option>
         </select>
-        <button type="submit" class="btn btn-primary" id="run-btn">Jalankan Audit →</button>
+        <button type="submit" class="btn btn-primary" id="run-btn">Cek →</button>
       </form>
 
       <div class="preset-row">
-        <span>Coba cepat:</span>
+        <span>Contoh:</span>
         <button type="button" class="chip" data-preset="https://farkhanmaul.id">farkhanmaul.id</button>
         <button type="button" class="chip" data-preset="https://uratnadi.id">uratnadi.id</button>
         <button type="button" class="chip" data-preset="https://data.farkhanmaul.id">data.farkhanmaul.id</button>
@@ -44,132 +42,102 @@
         <button type="button" class="btn" id="copy-link-btn">Salin Link</button>
         <button type="button" class="btn" id="export-json-btn">JSON</button>
         <button type="button" class="btn" id="export-md-btn">Markdown</button>
-        <button type="button" class="btn" id="print-pdf-btn">Cetak / PDF</button>
+        <button type="button" class="btn" id="print-pdf-btn">PDF</button>
       </div>
     </div>
 
     <section class="results-area" id="results-area" hidden>
       <div class="print-head">
-        <strong id="print-title">Laporan AuditWeb</strong>
+        <strong id="print-title">Laporan Web</strong>
         <span class="mono muted" id="print-meta"></span>
       </div>
 
       <div class="score-grid">
         <article class="score-card">
-          <span class="score-label">Security Headers</span>
+          <span class="score-label">Headers</span>
           <strong class="score-num" id="sc-sec">—</strong>
           <span class="mono muted" id="sc-ttfb">TTFB —</span>
         </article>
         <article class="score-card">
-          <span class="score-label">MDN Observatory</span>
+          <span class="score-label">Observatory</span>
           <strong class="score-num" id="sc-obs">…</strong>
-          <span class="mono muted" id="sc-obs-sub">Mozilla Grade</span>
+          <span class="mono muted" id="sc-obs-sub">Mozilla</span>
         </article>
         <article class="score-card">
-          <span class="score-label">PSI Performance</span>
+          <span class="score-label">Performance</span>
           <strong class="score-num" id="sc-perf">…</strong>
-          <span class="mono muted" id="sc-strat">Google PSI</span>
+          <span class="mono muted" id="sc-strat">PSI</span>
         </article>
         <article class="score-card">
-          <span class="score-label">PSI Accessibility</span>
+          <span class="score-label">Accessibility</span>
           <strong class="score-num" id="sc-a11y">…</strong>
-          <span class="mono muted">WCAG / ARIA</span>
+          <span class="mono muted">WCAG</span>
         </article>
         <article class="score-card">
-          <span class="score-label">PSI Best Practices</span>
+          <span class="score-label">Best Practices</span>
           <strong class="score-num" id="sc-bp">…</strong>
-          <span class="mono muted">Standar Web</span>
+          <span class="mono muted">Web</span>
         </article>
         <article class="score-card">
-          <span class="score-label">PSI SEO</span>
+          <span class="score-label">SEO</span>
           <strong class="score-num" id="sc-seo">…</strong>
-          <span class="mono muted">Search Engine</span>
+          <span class="mono muted">Search</span>
         </article>
       </div>
 
       <article class="panel panel-mb" id="findings-panel" hidden>
-        <h2>Temuan &amp; Rekomendasi Prioritas <span class="mono muted" id="findings-meta"></span></h2>
+        <h2>Temuan Utama <span class="mono muted" id="findings-meta"></span></h2>
         <ul class="check-list" id="findings-list"></ul>
       </article>
 
       <div class="two-col">
         <article class="panel">
-          <h2>HTTP Security Headers &amp; Cookie <span class="mono muted" id="sec-meta"></span></h2>
+          <h2>Security Headers &amp; Cookie <span class="mono muted" id="sec-meta"></span></h2>
           <ul class="check-list" id="sec-list"></ul>
         </article>
         <article class="panel">
-          <h2>Transport, DNS &amp; Keamanan Email <span class="mono muted" id="dns-meta"></span></h2>
+          <h2>Transport, DNS &amp; Email <span class="mono muted" id="dns-meta"></span></h2>
           <ul class="check-list" id="dns-list"></ul>
         </article>
       </div>
 
       <div class="two-col">
         <article class="panel">
-          <h2>Core Web Vitals (Lab &amp; Field CrUX)</h2>
+          <h2>Core Web Vitals</h2>
           <ul class="check-list" id="psi-list">
             <li class="check-item">
-              <span>Menunggu respons live dari Google PageSpeed Insights (±10 detik)...</span>
+              <span>Mengambil data PageSpeed Insights...</span>
               <span class="pill pill-warn">Proses</span>
             </li>
           </ul>
         </article>
         <article class="panel">
-          <h2>SEO Teknis, Sitemap &amp; Struktur HTML</h2>
+          <h2>SEO &amp; Sitemap</h2>
           <ul class="check-list" id="seo-list"></ul>
         </article>
       </div>
 
       <div class="two-col">
         <article class="panel">
-          <h2>RDAP Domain &amp; Sertifikat SSL <span class="mono muted" id="rdap-meta"></span></h2>
+          <h2>RDAP &amp; Sertifikat SSL <span class="mono muted" id="rdap-meta"></span></h2>
           <ul class="check-list" id="rdap-list">
-            <li class="check-item"><span>Mengambil data RDAP, CT Log, &amp; SSL Labs...</span><span class="pill pill-warn">Proses</span></li>
+            <li class="check-item"><span>Mengambil RDAP &amp; CT Log...</span><span class="pill pill-warn">Proses</span></li>
           </ul>
         </article>
         <article class="panel">
-          <h2>Reputasi Keamanan &amp; Jaringan/ASN <span class="mono muted" id="net-meta"></span></h2>
+          <h2>Reputasi &amp; Jaringan <span class="mono muted" id="net-meta"></span></h2>
           <ul class="check-list" id="net-list">
-            <li class="check-item"><span>Mengambil data RIPEstat, Shodan InternetDB, &amp; URLhaus...</span><span class="pill pill-warn">Proses</span></li>
+            <li class="check-item"><span>Mengambil ASN &amp; reputasi...</span><span class="pill pill-warn">Proses</span></li>
           </ul>
         </article>
       </div>
-
-      <div class="cta-box no-print">
-        <div>
-          <strong>Skor keamanan, DNS, atau performa website masih kuning/merah?</strong>
-          <div class="muted">Diskusikan perbaikan menyeluruh hingga 95–100 Lighthouse dengan biaya server ringan.</div>
-        </div>
-        <a class="btn btn-primary" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Diskusi Perbaikan ↗</a>
-      </div>
     </section>
 
-    <section class="section-block no-print" aria-label="Modul Audit Suite">
-      <div class="strip-head">
-        <h2>Empat Modul Audit</h2>
-        <span class="mono muted">audit.farkhanmaul.id</span>
-      </div>
-      <div class="feature-grid">
-        <a class="feature-card" href="/web/">
-          <strong>AuditWeb</strong>
-          <p>Kecepatan PageSpeed, grade Mozilla Observatory, header keamanan, DNS/DKIM, sertifikat SSL, dan SEO teknis.</p>
-          <span class="feature-foot">/web →</span>
-        </a>
-        <a class="feature-card" href="/bot/">
-          <strong>AuditBot</strong>
-          <p>Aturan crawler AI di robots.txt, simulasi blokir WAF bot, serta pemeriksaan CORS, JSON, dan OpenAPI.</p>
-          <span class="feature-foot">/bot →</span>
-        </a>
-        <a class="feature-card" href="/apps/">
-          <strong>AuditApps</strong>
-          <p>Deteksi tech stack, kerentanan CVE library lewat OSV.dev, kesiapan PWA, dan cek file sensitif terbuka.</p>
-          <span class="feature-foot">/apps →</span>
-        </a>
-        <a class="feature-card" href="/person/">
-          <strong>AuditPerson</strong>
-          <p>Audit etis jejak digital publik: profil GitHub, Schema.org Person, SPF/DMARC domain pribadi, dan Gravatar.</p>
-          <span class="feature-foot">/person →</span>
-        </a>
-      </div>
-    </section>
+    <div class="scope-bar no-print" id="web-scope">
+      <span class="scope-item"><strong>Performa</strong> PageSpeed &amp; CrUX</span>
+      <span class="scope-item"><strong>Keamanan</strong> Observatory &amp; Headers</span>
+      <span class="scope-item"><strong>DNS</strong> DNSSEC, SPF, DMARC, DKIM</span>
+      <span class="scope-item"><strong>Domain</strong> RDAP, SSL &amp; ASN</span>
+    </div>
   </div>
 </div>
