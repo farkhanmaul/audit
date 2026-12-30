@@ -1,13 +1,13 @@
-<section class="hero">
+<section class="hero no-print">
   <div class="hero-kicker">
     <span class="mono">audit.farkhanmaul.id/web</span>
-    <span class="pill pill-ok">Live</span>
+    <span class="pill pill-ok">Live Multi-API</span>
   </div>
-  <h1>AuditWeb — Pemeriksaan Performa, Keamanan &amp; SEO</h1>
+  <h1>AuditWeb — Pemeriksaan Performa, Keamanan, DNS &amp; SEO</h1>
   <p class="hero-sub">
-    Masukkan domain atau URL publik untuk menguji <strong>Google PageSpeed &amp; Core Web Vitals</strong>,
-    <strong>HTTP Security Headers</strong>, <strong>DNS &amp; Email Security (DNSSEC, SPF, DMARC, CAA)</strong>,
-    serta <strong>SEO Teknis</strong> secara langsung dari Cloudflare Edge.
+    Audit teknis menyeluruh secara langsung: <strong>Google PageSpeed &amp; CrUX</strong>, <strong>Mozilla HTTP Observatory</strong>,
+    <strong>HTTP Security Headers</strong>, <strong>DNS/DNSSEC/SPF/DMARC/DKIM</strong>, <strong>RDAP</strong>,
+    <strong>Certificate Transparency (crt.sh)</strong>, <strong>W3C HTML Validator</strong>, <strong>Shodan InternetDB</strong>, dan <strong>SEO Teknis</strong>.
   </p>
 
   <form class="audit-form" id="audit-form">
@@ -38,15 +38,30 @@
 
 <div class="status-bar" id="status-bar" hidden>
   <span id="status-text">Memeriksa...</span>
-  <button type="button" class="btn" id="export-btn" hidden>Unduh Laporan (.md)</button>
+  <div class="action-row no-print" id="export-actions" hidden>
+    <button type="button" class="btn" id="copy-link-btn">Salin Link</button>
+    <button type="button" class="btn" id="export-json-btn">JSON</button>
+    <button type="button" class="btn" id="export-md-btn">Markdown</button>
+    <button type="button" class="btn" id="print-pdf-btn">Cetak / PDF</button>
+  </div>
 </div>
 
 <section class="results-area" id="results-area" hidden>
-  <div class="score-grid">
+  <div class="print-head">
+    <strong id="print-title">Laporan AuditWeb</strong>
+    <span class="mono muted" id="print-meta"></span>
+  </div>
+
+  <div class="score-grid score-grid-6">
     <article class="score-card">
       <span class="score-label">Security Headers</span>
       <strong class="score-num" id="sc-sec">—</strong>
       <span class="mono muted" id="sc-ttfb">TTFB —</span>
+    </article>
+    <article class="score-card">
+      <span class="score-label">MDN Observatory</span>
+      <strong class="score-num" id="sc-obs">…</strong>
+      <span class="mono muted" id="sc-obs-sub">Mozilla Grade</span>
     </article>
     <article class="score-card">
       <span class="score-label">PSI Performance</span>
@@ -70,78 +85,98 @@
     </article>
   </div>
 
+  <article class="panel panel-mb" id="findings-panel" hidden>
+    <h2>Temuan &amp; Rekomendasi Prioritas <span class="mono muted" id="findings-meta"></span></h2>
+    <ul class="check-list" id="findings-list"></ul>
+  </article>
+
   <div class="two-col">
     <article class="panel">
-      <h2>HTTP Security Headers <span class="mono muted" id="sec-meta"></span></h2>
+      <h2>HTTP Security Headers &amp; Cookie <span class="mono muted" id="sec-meta"></span></h2>
       <ul class="check-list" id="sec-list"></ul>
     </article>
     <article class="panel">
-      <h2>DNS, TLS &amp; Keamanan Email <span class="mono muted" id="dns-meta"></span></h2>
+      <h2>Performa Transport, DNS &amp; Email <span class="mono muted" id="dns-meta"></span></h2>
       <ul class="check-list" id="dns-list"></ul>
     </article>
   </div>
 
   <div class="two-col">
     <article class="panel">
-      <h2>Core Web Vitals &amp; Temuan Google PageSpeed</h2>
+      <h2>Core Web Vitals (Lab &amp; Field CrUX)</h2>
       <ul class="check-list" id="psi-list">
         <li class="check-item">
-          <span>Menunggu hasil live dari server Google PageSpeed Insights (±10 detik)...</span>
+          <span>Menunggu respons live dari Google PageSpeed Insights (±10 detik)...</span>
           <span class="pill pill-warn">Proses</span>
         </li>
       </ul>
     </article>
     <article class="panel">
-      <h2>SEO Teknis &amp; Metadata HTML</h2>
+      <h2>SEO Teknis, Sitemap &amp; Struktur HTML</h2>
       <ul class="check-list" id="seo-list"></ul>
     </article>
   </div>
 
-  <div class="cta-box">
+  <div class="two-col">
+    <article class="panel">
+      <h2>RDAP Domain &amp; Certificate Transparency <span class="mono muted" id="rdap-meta"></span></h2>
+      <ul class="check-list" id="rdap-list">
+        <li class="check-item"><span>Mengambil data RDAP, crt.sh, &amp; SSL Labs...</span><span class="pill pill-warn">Proses</span></li>
+      </ul>
+    </article>
+    <article class="panel">
+      <h2>W3C HTML, Reputasi &amp; Jaringan/ASN <span class="mono muted" id="net-meta"></span></h2>
+      <ul class="check-list" id="net-list">
+        <li class="check-item"><span>Mengambil data W3C Nu, RIPEstat, Shodan InternetDB, &amp; URLhaus...</span><span class="pill pill-warn">Proses</span></li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="cta-box no-print">
     <div>
       <strong>Skor keamanan, DNS, atau performa website masih kuning/merah?</strong>
-      <div class="muted">Tersedia layanan audit mendalam dan optimasi web hingga 95–100 Lighthouse dengan biaya server ringan.</div>
+      <div class="muted">Tersedia audit menyeluruh dan optimasi web hingga 95–100 Lighthouse dengan arsitektur ringan.</div>
     </div>
     <a class="btn btn-primary" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Diskusi Perbaikan ↗</a>
   </div>
 </section>
 
-<section class="suite-strip" aria-label="Modul lain dalam Audit Suite">
+<section class="suite-strip no-print" aria-label="Modul dalam Audit Suite">
   <div class="strip-head">
-    <h2>Modul Audit Suite</h2>
-    <span class="mono muted">Satu domain · audit.farkhanmaul.id</span>
+    <h2>Seluruh Modul Audit Suite</h2>
+    <span class="mono muted">audit.farkhanmaul.id</span>
   </div>
   <div class="module-grid">
     <a class="module-card is-live" href="/web/">
       <div class="module-top">
         <strong>AuditWeb</strong>
-        <span class="pill pill-ok">Aktif</span>
+        <span class="pill pill-ok">Live</span>
       </div>
-      <p>Google PageSpeed, Core Web Vitals, Security Headers, DNSSEC/SPF/DMARC, dan SEO teknis.</p>
+      <p>PageSpeed, CrUX, Observatory, Security Headers, DNS/DKIM, RDAP, crt.sh, W3C HTML, &amp; ASN/CVE.</p>
       <span class="mono muted">/web</span>
     </a>
-    <a class="module-card" href="/bot/">
+    <a class="module-card is-live" href="/bot/">
       <div class="module-top">
         <strong>AuditBot</strong>
-        <span class="pill pill-soon">Segera</span>
+        <span class="pill pill-ok">Live</span>
       </div>
-      <p>Uji latensi &amp; TLS webhook Telegram/Discord, header keamanan API, dan status uptime endpoint bot.</p>
+      <p>Matriks izin AI crawler di robots.txt, simulasi blokir WAF bot, serta cek CORS, rate-limit &amp; OpenAPI.</p>
       <span class="mono muted">/bot</span>
     </a>
-    <a class="module-card" href="/apps/">
+    <a class="module-card is-live" href="/apps/">
       <div class="module-top">
         <strong>AuditApps</strong>
-        <span class="pill pill-soon">Segera</span>
+        <span class="pill pill-ok">Live</span>
       </div>
-      <p>Pemeriksaan eksposur endpoint publik, konfigurasi CORS/auth, dan kebersihan kontrak REST API.</p>
+      <p>Fingerprinting stack teknologi, deteksi CVE library via OSV.dev, kesiapan PWA, dan cek eksposur konfigurasi.</p>
       <span class="mono muted">/apps</span>
     </a>
-    <a class="module-card" href="/person/">
+    <a class="module-card is-live" href="/person/">
       <div class="module-top">
         <strong>AuditPerson</strong>
-        <span class="pill pill-soon">Segera</span>
+        <span class="pill pill-ok">Live</span>
       </div>
-      <p>Audit jejak digital publik, konsistensi domain &amp; email profesional, serta visibilitas profil teknis.</p>
+      <p>Audit etis jejak digital publik: GitHub hygiene, Schema.org Person, SPF/DMARC domain, Gravatar &amp; subdomain.</p>
       <span class="mono muted">/person</span>
     </a>
   </div>

@@ -3,43 +3,73 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 ---
 
 <AuditLayout
-  title="AuditApps — Audit Aplikasi, API & Stack | audit.farkhanmaul.id"
-  description="Modul audit eksposur layanan, konfigurasi header keamanan API, CORS, dan postur aplikasi web/mobile."
+  title="AuditApps — Tech Fingerprinting, CVE OSV.dev & PWA Audit | audit.farkhanmaul.id"
+  description="Deteksi stack teknologi website, versi library JS & kerentanan CVE lewat OSV.dev, kesiapan PWA/manifest, serta cek eksposur .env, .git, dan source map."
   canonical="https://audit.farkhanmaul.id/apps/"
   activeTab="apps"
-  noindex={true}
 >
-  <section class="hero">
+  <section class="hero no-print">
     <div class="hero-kicker">
       <span class="mono">audit.farkhanmaul.id/apps</span>
-      <span class="pill pill-soon">Dalam Pengembangan</span>
+      <span class="pill pill-ok">Live</span>
     </div>
-    <h1>AuditApps — Audit Aplikasi &amp; Kontrak API</h1>
+    <h1>AuditApps — Tech Stack, CVE Library &amp; Kesiapan PWA</h1>
     <p class="hero-sub">
-      Modul untuk menilai postur keamanan dan keandalan aplikasi produksi: mulai dari konfigurasi CORS, header API, hingga eksposur path sensitif.
+      Identifikasi framework, CDN, dan analitik yang dipakai aplikasi web, periksa <strong>kerentanan CVE</strong> pada library JS
+      lewat <strong>OSV.dev</strong>, validasi <strong>PWA Manifest &amp; Service Worker</strong>, serta deteksi eksposur file sensitif.
     </p>
-    <div class="topbar-actions">
-      <a class="btn btn-primary" href="/web/">← Gunakan AuditWeb Sekarang</a>
-      <a class="btn" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Request Fitur ↗</a>
+
+    <form class="audit-form" id="apps-form">
+      <label class="sr-only" for="apps-url">URL aplikasi web target</label>
+      <input
+        type="text"
+        id="apps-url"
+        class="url-input"
+        placeholder="contoh: https://cpns.farkhanmaul.id atau https://farkhanmaul.id"
+        value="https://cpns.farkhanmaul.id"
+        required
+      />
+      <button type="submit" class="btn btn-primary" id="apps-run-btn">Jalankan AuditApps →</button>
+    </form>
+
+    <div class="preset-row">
+      <span>Coba cepat:</span>
+      <button type="button" class="chip" data-apps-preset="https://cpns.farkhanmaul.id">cpns.farkhanmaul.id</button>
+      <button type="button" class="chip" data-apps-preset="https://farkhanmaul.id">farkhanmaul.id</button>
+      <button type="button" class="chip" data-apps-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
+      <button type="button" class="chip" data-apps-preset="https://data.farkhanmaul.id">data.farkhanmaul.id</button>
     </div>
   </section>
 
-  <div class="two-col">
-    <article class="panel">
-      <h2>Cakupan Pemeriksaan</h2>
-      <ul class="check-list">
-        <li class="check-item"><span>Audit kebijakan CORS, preflight, dan cache header API</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Deteksi kebocoran header versi server &amp; stack fingerprint</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Verifikasi manifest PWA, Service Worker, &amp; offline readiness</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Skema OpenAPI &amp; konsistensi kontrak response JSON</span><span class="pill pill-soon">Planned</span></li>
-      </ul>
-    </article>
-    <article class="panel">
-      <h2>Sementara Ini</h2>
-      <p class="muted">
-        Gunakan modul <strong>AuditWeb</strong> untuk memeriksa HTTP Security Headers, Google Lighthouse, dan konfigurasi DNS domain aplikasimu.
-      </p>
-      <p><a class="btn" href="/web/">Buka AuditWeb →</a></p>
-    </article>
+  <div class="status-bar" id="apps-status-bar" hidden>
+    <span id="apps-status-text">Memeriksa...</span>
+    <div class="action-row no-print" id="apps-actions" hidden>
+      <button type="button" class="btn" id="apps-copy-btn">Salin Link</button>
+      <button type="button" class="btn" id="apps-json-btn">Unduh JSON</button>
+    </div>
   </div>
+
+  <section class="results-area" id="apps-results" hidden>
+    <div class="two-col">
+      <article class="panel">
+        <h2>Technology Fingerprinting <span class="mono muted" id="apps-tech-meta"></span></h2>
+        <ul class="check-list" id="apps-tech-list"></ul>
+      </article>
+      <article class="panel">
+        <h2>PWA Readiness &amp; Manifest</h2>
+        <ul class="check-list" id="apps-pwa-list"></ul>
+      </article>
+    </div>
+
+    <div class="two-col">
+      <article class="panel">
+        <h2>Library JS &amp; CVE (OSV.dev)</h2>
+        <ul class="check-list" id="apps-lib-list"></ul>
+      </article>
+      <article class="panel">
+        <h2>Kebersihan &amp; Eksposur Konfigurasi Publik</h2>
+        <ul class="check-list" id="apps-hyg-list"></ul>
+      </article>
+    </div>
+  </section>
 </AuditLayout>

@@ -3,43 +3,74 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 ---
 
 <AuditLayout
-  title="AuditBot — Audit Webhook & Bot Endpoint | audit.farkhanmaul.id"
-  description="Modul pemeriksaan webhook TLS, latensi respons, keamanan header, dan ketahanan endpoint bot Telegram/Discord/WhatsApp."
+  title="AuditBot — AI Crawler, WAF Bot & API Endpoint Tester | audit.farkhanmaul.id"
+  description="Periksa izin AI crawler di robots.txt (GPTBot, ClaudeBot, PerplexityBot, Bytespider), simulasi akses bot di WAF, serta uji CORS, rate-limit, JSON, dan OpenAPI endpoint."
   canonical="https://audit.farkhanmaul.id/bot/"
   activeTab="bot"
-  noindex={true}
 >
-  <section class="hero">
+  <section class="hero no-print">
     <div class="hero-kicker">
       <span class="mono">audit.farkhanmaul.id/bot</span>
-      <span class="pill pill-soon">Dalam Pengembangan</span>
+      <span class="pill pill-ok">Live</span>
     </div>
-    <h1>AuditBot — Audit Webhook &amp; Endpoint Bot</h1>
+    <h1>AuditBot — AI Crawler, Bot WAF &amp; Endpoint API</h1>
     <p class="hero-sub">
-      Modul ini dirancang untuk memeriksa kesehatan teknis endpoint bot Telegram, Discord, maupun webhook otomasi bisnis sebelum dan sesudah rilis produksi.
+      Cek bagaimana domain atau endpoint API kamu merespons <strong>10 crawler AI &amp; mesin pencari</strong>
+      (<code>robots.txt</code> + simulasi User-Agent live), serta verifikasi <strong>CORS</strong>, <strong>Rate-Limit</strong>,
+      <strong>JSON</strong>, dan <strong>OpenAPI/GraphQL</strong>.
     </p>
-    <div class="topbar-actions">
-      <a class="btn btn-primary" href="/web/">← Gunakan AuditWeb Sekarang</a>
-      <a class="btn" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Request Fitur ↗</a>
+
+    <form class="audit-form" id="bot-form">
+      <label class="sr-only" for="bot-url">URL domain atau API target</label>
+      <input
+        type="text"
+        id="bot-url"
+        class="url-input"
+        placeholder="contoh: https://farkhanmaul.id atau https://audit.farkhanmaul.id/api/health"
+        value="https://farkhanmaul.id"
+        required
+      />
+      <button type="submit" class="btn btn-primary" id="bot-run-btn">Jalankan AuditBot →</button>
+    </form>
+
+    <div class="preset-row">
+      <span>Coba cepat:</span>
+      <button type="button" class="chip" data-bot-preset="https://farkhanmaul.id">farkhanmaul.id</button>
+      <button type="button" class="chip" data-bot-preset="https://cpns.farkhanmaul.id">cpns.farkhanmaul.id</button>
+      <button type="button" class="chip" data-bot-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
+      <button type="button" class="chip" data-bot-preset="https://api.github.com">api.github.com</button>
     </div>
   </section>
 
-  <div class="two-col">
-    <article class="panel">
-      <h2>Cakupan Pemeriksaan</h2>
-      <ul class="check-list">
-        <li class="check-item"><span>Validasi sertifikat TLS &amp; rantai SSL untuk webhook publik</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Pengukuran TTFB &amp; konsistensi respons di bawah batas timeout</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Cek eksposur endpoint tanpa autentikasi / secret token</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Kebersihan respons HTTP method &amp; rate-limit header</span><span class="pill pill-soon">Planned</span></li>
-      </ul>
-    </article>
-    <article class="panel">
-      <h2>Sementara Ini</h2>
-      <p class="muted">
-        Kamu sudah bisa menguji domain webhook atau API publik (TLS, DNSSEC, TTFB, dan security headers) menggunakan modul <strong>AuditWeb</strong>.
-      </p>
-      <p><a class="btn" href="/web/">Buka AuditWeb →</a></p>
-    </article>
+  <div class="status-bar" id="bot-status-bar" hidden>
+    <span id="bot-status-text">Memeriksa...</span>
+    <div class="action-row no-print" id="bot-actions" hidden>
+      <button type="button" class="btn" id="bot-copy-btn">Salin Link</button>
+      <button type="button" class="btn" id="bot-json-btn">Unduh JSON</button>
+    </div>
   </div>
+
+  <section class="results-area" id="bot-results" hidden>
+    <div class="two-col">
+      <article class="panel">
+        <h2>Matriks robots.txt (AI &amp; Search Bots) <span class="mono muted" id="bot-robots-meta"></span></h2>
+        <ul class="check-list" id="bot-robots-list"></ul>
+      </article>
+      <article class="panel">
+        <h2>Simulasi Akses Bot Live (Edge / WAF)</h2>
+        <ul class="check-list" id="bot-sim-list"></ul>
+      </article>
+    </div>
+
+    <div class="two-col">
+      <article class="panel">
+        <h2>Inspeksi Endpoint API, CORS &amp; Rate-Limit</h2>
+        <ul class="check-list" id="bot-ep-list"></ul>
+      </article>
+      <article class="panel">
+        <h2>Deteksi OpenAPI, Swagger &amp; GraphQL</h2>
+        <ul class="check-list" id="bot-disc-list"></ul>
+      </article>
+    </div>
+  </section>
 </AuditLayout>

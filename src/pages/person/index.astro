@@ -3,43 +3,69 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 ---
 
 <AuditLayout
-  title="AuditPerson — Audit Profil & Jejak Digital Publik | audit.farkhanmaul.id"
-  description="Modul audit konsistensi personal branding, domain pribadi, keamanan email, dan jejak digital publik untuk profesional."
+  title="AuditPerson — Audit Jejak Digital Publik & Personal Branding | audit.farkhanmaul.id"
+  description="Periksa kesiapan jejak digital publik secara etis: kebersihan profil GitHub, Schema.org Person & SPF/DMARC domain pribadi, subdomain crt.sh, dan Gravatar."
   canonical="https://audit.farkhanmaul.id/person/"
   activeTab="person"
-  noindex={true}
 >
-  <section class="hero">
+  <section class="hero no-print">
     <div class="hero-kicker">
       <span class="mono">audit.farkhanmaul.id/person</span>
-      <span class="pill pill-soon">Dalam Pengembangan</span>
+      <span class="pill pill-ok">Live · Publik &amp; Etis</span>
     </div>
-    <h1>AuditPerson — Audit Jejak Digital &amp; Profil Profesional</h1>
+    <h1>AuditPerson — Jejak Digital &amp; Kesiapan Profil Profesional</h1>
     <p class="hero-sub">
-      Pemeriksaan menyeluruh untuk personal branding dan kesiapan profil profesional: konsistensi domain, keamanan email custom, metadata profil, dan indeksasi mesin pencari.
+      Pemeriksaan berbasis sumber publik resmi (GitHub REST API, HTML portofolio, DNS SPF/DMARC, <code>crt.sh</code>, Gravatar, dan Google Knowledge Graph).
+      <strong>Tanpa scraping data privat</strong> — email (opsional) di-hash SHA-256 langsung di browser.
     </p>
-    <div class="topbar-actions">
-      <a class="btn btn-primary" href="/web/">← Gunakan AuditWeb Sekarang</a>
-      <a class="btn" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Request Fitur ↗</a>
-    </div>
+
+    <form class="person-form" id="person-form">
+      <div>
+        <label class="field-lbl" for="person-gh">Username GitHub</label>
+        <input type="text" id="person-gh" class="url-input" placeholder="contoh: farkhanmaul" value="farkhanmaul" />
+      </div>
+      <div>
+        <label class="field-lbl" for="person-url">Website / Portofolio Pribadi</label>
+        <input type="text" id="person-url" class="url-input" placeholder="contoh: https://farkhanmaul.id" value="https://farkhanmaul.id" />
+      </div>
+      <div>
+        <label class="field-lbl" for="person-email">Email Publik (opsional · Gravatar)</label>
+        <input type="email" id="person-email" class="url-input" placeholder="opsional, di-hash SHA-256 lokal" />
+      </div>
+      <div class="person-submit">
+        <button type="submit" class="btn btn-primary" id="person-run-btn">Jalankan AuditPerson →</button>
+      </div>
+    </form>
   </section>
 
-  <div class="two-col">
-    <article class="panel">
-      <h2>Cakupan Pemeriksaan</h2>
-      <ul class="check-list">
-        <li class="check-item"><span>Validasi identitas Schema.org Person, Open Graph, &amp; canonical</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Keamanan domain &amp; email profesional (SPF, DMARC, DKIM, CAA)</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Konsistensi tautan lintas platform (Web, GitHub, LinkedIn, Gravatar)</span><span class="pill pill-soon">Planned</span></li>
-        <li class="check-item"><span>Pemeriksaan eksposur metadata publik &amp; privasi dasar</span><span class="pill pill-soon">Planned</span></li>
-      </ul>
-    </article>
-    <article class="panel">
-      <h2>Sementara Ini</h2>
-      <p class="muted">
-        Kamu bisa mulai mengaudit situs portofolio dan keamanan email domain pribadimu lewat <strong>AuditWeb</strong>.
-      </p>
-      <p><a class="btn" href="/web/">Buka AuditWeb →</a></p>
-    </article>
+  <div class="status-bar" id="person-status-bar" hidden>
+    <span id="person-status-text">Memeriksa...</span>
+    <div class="action-row no-print" id="person-actions" hidden>
+      <button type="button" class="btn" id="person-json-btn">Unduh JSON</button>
+    </div>
   </div>
+
+  <section class="results-area" id="person-results" hidden>
+    <div class="two-col">
+      <article class="panel">
+        <h2>Profil &amp; Kebersihan GitHub Publik</h2>
+        <ul class="check-list" id="person-gh-list"></ul>
+      </article>
+      <article class="panel">
+        <h2>Portofolio, Schema.org &amp; Domain Pribadi</h2>
+        <ul class="check-list" id="person-site-list"></ul>
+      </article>
+    </div>
+
+    <div class="two-col">
+      <article class="panel">
+        <h2>Gravatar &amp; Entitas Publik (Knowledge Graph)</h2>
+        <ul class="check-list" id="person-id-list"></ul>
+      </article>
+      <article class="panel">
+        <h2>Tautan Sosial &amp; Subdomain Terdeteksi</h2>
+        <ul class="check-list" id="person-links-list"></ul>
+      </article>
+    </div>
+  </section>
 </AuditLayout>

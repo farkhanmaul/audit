@@ -1,0 +1,43 @@
+---
+import AuditLayout from '../../layouts/AuditLayout.astro';
+---
+
+<AuditLayout
+  title="Metodologi, Sumber API & Kebijakan Privasi | Audit Suite"
+  description="Transparansi metodologi penilaian, daftar API resmi, perlindungan SSRF, serta batasan etis dan privasi di audit.farkhanmaul.id."
+  canonical="https://audit.farkhanmaul.id/methodology/"
+  activeTab="methodology"
+>
+  <section class="hero">
+    <div class="hero-kicker">
+      <span class="mono">audit.farkhanmaul.id/methodology</span>
+      <span class="pill pill-ok">Transparan</span>
+    </div>
+    <h1>Metodologi, Sumber Data &amp; Kebijakan Privasi</h1>
+    <p class="hero-sub">
+      Seluruh modul di <strong>Audit Suite</strong> menggunakan kombinasi pemeriksaan langsung dari Cloudflare Edge dan API publik/resmi tanpa menyimpan data sensitif pengguna.
+    </p>
+  </section>
+
+  <div class="two-col">
+    <article class="panel">
+      <h2>Sumber Data &amp; API Resmi</h2>
+      <ul class="check-list">
+        <li class="check-item"><div><strong>Performa &amp; CWV</strong><div class="muted">Google PageSpeed Insights API v5 &amp; Chrome UX Report (CrUX)</div></div><span class="pill pill-ok">Google</span></li>
+        <li class="check-item"><div><strong>DNS, RDAP &amp; TLS</strong><div class="muted">Cloudflare DoH (1.1.1.1), PANDI RDAP (.id), rdap.org, crt.sh, SSL Labs v3</div></div><span class="pill pill-ok">Publik</span></li>
+        <li class="check-item"><div><strong>Keamanan &amp; Validasi</strong><div class="muted">Mozilla MDN HTTP Observatory v2, W3C Nu HTML Validator, OSV.dev, URLhaus, Google Safe Browsing</div></div><span class="pill pill-ok">Standar</span></li>
+        <li class="check-item"><div><strong>Jaringan &amp; Identitas Publik</strong><div class="muted">RIPEstat ASN, Shodan InternetDB, Green Web Foundation, GitHub REST API, Gravatar</div></div><span class="pill pill-ok">Terbuka</span></li>
+      </ul>
+    </article>
+
+    <article class="panel">
+      <h2>Batasan Keamanan &amp; Privasi</h2>
+      <ul class="check-list">
+        <li class="check-item"><div><strong>Proteksi SSRF Ketat</strong><div class="muted">Seluruh IP privat (RFC 1918), localhost, CGNAT, cloud metadata (169.254.169.254), dan setiap redirect hop divalidasi sebelum dihubungi.</div></div><span class="pill pill-ok">Aktif</span></li>
+        <li class="check-item"><div><strong>Tanpa Basis Data Pelacakan</strong><div class="muted">Hasil audit tidak disimpan ke database permanen dan hanya di-cache sementara di Cloudflare Edge (5–30 menit) demi menghemat kuota API.</div></div><span class="pill pill-ok">Stateless</span></li>
+        <li class="check-item"><div><strong>Etika AuditPerson</strong><div class="muted">Hanya membaca metadata publik yang memang terbuka. Tidak ada credential harvesting, doxxing, atau pemindaian infrastruktur privat tanpa izin.</div></div><span class="pill pill-ok">Etis</span></li>
+        <li class="check-item"><div><strong>Kunci API Sisi Server</strong><div class="muted">Seluruh API key disimpan terenkripsi sebagai Cloudflare Pages Secrets dan tidak pernah diekspos ke browser.</div></div><span class="pill pill-ok">Aman</span></li>
+      </ul>
+    </article>
+  </div>
+</AuditLayout>

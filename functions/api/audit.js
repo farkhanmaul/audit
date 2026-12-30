@@ -1,169 +1,361 @@
-import { normalizeAndValidateUrl } from './_guard.js';
+import { normalizeAndValidateUrl, assertPublicDns, dohQuery, safeFetch, withEdgeCache } from './_guard.js';
 
-async function dohQuery(name, type) {
-  const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}&do=1`;
-  const res = await fetch(url, { headers: { Accept: 'application/dns-json' } });
-  if (!res.ok) return { AD: false, Answer: [] };
-  return res.json().catch(() => ({ AD: false, Answer: [] }));
+const DKIM_SELECTORS = ['default', 'google', 'selector1', 'selector2', 'k1', 's1', 'mail', 'dkim', 'cf2024-1'];
+
+function detectCdn(headers) {
+  if (headers.get('cf-ray')) return 'Cloudflare';
+  if (headers.get('x-vercel-id')) return 'Vercel Edge';
+  if (headers.get('x-nf-request-id')) return 'Netlify';
+  if (headers.get('x-amz-cf-id') || headers.get('x-amz-cf-pop')) return 'AWS CloudFront';
+  if (headers.get('x-served-by')?.includes('cache-')) return 'Fastly';
+  if (headers.get('x-akamai-transformed')) return 'Akamai';
+  const srv = (headers.get('server') || '').toLowerCase();
+  if (srv.includes('cloudflare')) return 'Cloudflare';
+  if (srv.includes('vercel')) return 'Vercel';
+  if (srv.includes('netlify')) return 'Netlify';
+  if (srv.includes('github')) return 'GitHub Pages';
+  return 'Tidak terdeteksi / Direct origin';
 }
 
-function rootDomain(host) {
-  const parts = host.split('.');
-  if (parts.length <= 2) return host;
-  const twoLevelTlds = new Set(['co.id', 'or.id', 'go.id', 'ac.id', 'sch.id', 'web.id', 'my.id', 'biz.id', 'co.uk', 'com.au']);
-  const lastTwo = parts.slice(-2).join('.');
-  if (twoLevelTlds.has(lastTwo) && parts.length >= 3) return parts.slice(-3).join('.');
-  return lastTwo;
+function parseCookies(headers) {
+  const rawList = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [];
+  const fallback = headers.get('set-cookie');
+  const list = rawList.length ? rawList : fallback ? [fallback] : [];
+  return list.slice(0, 10).map((c) => {
+    const name = c.split('=')[0]?.trim() || 'cookie';
+    const lc = c.toLowerCase();
+    return {
+      name,
+      secure: lc.includes('secure'),
+      httpOnly: lc.includes('httponly'),
+      sameSite: /samesite=(strict|lax|none)/i.exec(c)?.[1] || null,
+    };
+  });
+}
+
+function parseHtmlSeo(html, finalUrl) {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '';
+
+  const getMeta = (attr, val) => {
+    const r1 = new RegExp(`<meta[^>]+${attr}=["']${val}["'][^>]+content=["']([^"']*)["']`, 'i');
+    const r2 = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+${attr}=["']${val}["']`, 'i');
+    return (html.match(r1)?.[1] || html.match(r2)?.[1] || '').trim();
+  };
+
+  const description = getMeta('name', 'description');
+  const robotsMeta = getMeta('name', 'robots');
+  const viewport = getMeta('name', 'viewport');
+  const ogTitle = getMeta('property', 'og:title');
+  const ogDesc = getMeta('property', 'og:description');
+  const ogImage = getMeta('property', 'og:image');
+  const twCard = getMeta('name', 'twitter:card');
+  const twTitle = getMeta('name', 'twitter:title');
+
+  const canonical =
+    html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1] ||
+    html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']canonical["']/i)?.[1] ||
+    '';
+
+  const favicon =
+    html.match(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]+href=["']([^"']+)["']/i)?.[1] || '';
+
+  const lang = html.match(/<html[^>]+lang=["']([^"']+)["']/i)?.[1] || '';
+  const hreflangCount = (html.match(/<link[^>]+hreflang=["'][^"']+["']/gi) || []).length;
+
+  const headings = {};
+  for (let i = 1; i <= 6; i++) {
+    headings[`h${i}`] = (html.match(new RegExp(`<h${i}\\b`, 'gi')) || []).length;
+  }
+  const firstH1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+
+  const imgTags = html.match(/<img\b[^>]*>/gi) || [];
+  const imgMissingAlt = imgTags.filter((tag) => !/\balt\s*=/i.test(tag)).length;
+
+  const ldScripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  const jsonLdTypes = [];
+  for (const m of ldScripts.slice(0, 6)) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      for (const obj of arr) {
+        if (obj?.['@type']) {
+          const types = Array.isArray(obj['@type']) ? obj['@type'] : [obj['@type']];
+          jsonLdTypes.push(...types);
+        }
+      }
+    } catch {
+      // ignore invalid JSON-LD
+    }
+  }
+
+  let internalLinks = 0;
+  let externalLinks = 0;
+  const host = new URL(finalUrl).hostname;
+  const hrefs = [...html.matchAll(/<a\b[^>]+href=["']([^"'#]+)["']/gi)].map((m) => m[1]);
+  for (const h of hrefs) {
+    if (/^(mailto:|tel:|javascript:)/i.test(h)) continue;
+    try {
+      const u = new URL(h, finalUrl);
+      if (u.hostname === host) internalLinks++;
+      else externalLinks++;
+    } catch {
+      // ignore malformed href
+    }
+  }
+
+  return {
+    title,
+    titleLength: title.length,
+    description,
+    descriptionLength: description.length,
+    canonical,
+    robotsMeta,
+    lang,
+    hasViewport: Boolean(viewport),
+    faviconPresent: Boolean(favicon),
+    headings,
+    h1Count: headings.h1,
+    firstH1,
+    imgTotal: imgTags.length,
+    imgMissingAlt,
+    internalLinks,
+    externalLinks,
+    ogTitlePresent: Boolean(ogTitle),
+    ogDescPresent: Boolean(ogDesc),
+    ogImagePresent: Boolean(ogImage),
+    twitterCard: twCard,
+    twitterTitlePresent: Boolean(twTitle),
+    hreflangCount,
+    jsonLdTypes: [...new Set(jsonLdTypes)],
+  };
 }
 
 export async function onRequestGet(context) {
-  const { request } = context;
-  const incoming = new URL(request.url);
+  const incoming = new URL(context.request.url);
   const check = normalizeAndValidateUrl(incoming.searchParams.get('url'));
   if (!check.ok) {
     return Response.json({ ok: false, error: check.error }, { status: 400 });
   }
 
-  const targetUrl = check.url;
-  const host = check.host;
-  const apex = rootDomain(host);
-  const origin = new URL(targetUrl).origin;
-
-  const t0 = Date.now();
-  let pageRes;
-  let html = '';
-  let fetchError = null;
-
-  try {
-    pageRes = await fetch(targetUrl, {
-      redirect: 'follow',
-      headers: { 'User-Agent': 'AuditWeb/2.0 (+https://audit.farkhanmaul.id)' },
-    });
-    const ct = pageRes.headers.get('content-type') || '';
-    if (ct.includes('text/html')) {
-      html = (await pageRes.text()).slice(0, 200000);
+  const cacheKey = `https://auditweb-cache.local/v2/audit?url=${encodeURIComponent(check.url)}`;
+  return withEdgeCache(context, cacheKey, 300, async () => {
+    const tStart = Date.now();
+    const dnsGuard = await assertPublicDns(check.host);
+    if (!dnsGuard.ok) {
+      return { ok: false, _httpStatus: 400, error: dnsGuard.error };
     }
-  } catch (err) {
-    fetchError = String(err?.message || err);
-  }
-  const ttfbMs = Date.now() - t0;
 
-  if (fetchError || !pageRes) {
-    return Response.json(
-      { ok: false, error: `Gagal menghubungi ${targetUrl}: ${fetchError || 'timeout'}` },
-      { status: 502 }
-    );
-  }
+    const fetchRes = await safeFetch(check.url, {
+      headers: {
+        'User-Agent': 'AuditWeb/2.0 (+https://audit.farkhanmaul.id)',
+        Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+        'Accept-Encoding': 'br, gzip, deflate',
+      },
+    });
 
-  const hdrs = pageRes.headers;
-  const secSpecs = [
-    { key: 'strict-transport-security', label: 'HSTS (Strict-Transport-Security)', weight: 20 },
-    { key: 'content-security-policy', label: 'CSP (Content-Security-Policy)', weight: 25 },
-    { key: 'x-content-type-options', label: 'X-Content-Type-Options', weight: 15 },
-    { key: 'x-frame-options', label: 'X-Frame-Options', weight: 15 },
-    { key: 'referrer-policy', label: 'Referrer-Policy', weight: 15 },
-    { key: 'permissions-policy', label: 'Permissions-Policy', weight: 10 },
-  ];
+    if (!fetchRes.ok || !fetchRes.response) {
+      return {
+        ok: false,
+        _httpStatus: 502,
+        error: fetchRes.error || `Gagal menghubungi ${check.url}`,
+      };
+    }
 
-  let secScore = 0;
-  const securityHeaders = secSpecs.map((s) => {
-    const val = hdrs.get(s.key);
-    const present = Boolean(val);
-    if (present) secScore += s.weight;
+    const res = fetchRes.response;
+    const hdrs = res.headers;
+    const finalUrl = fetchRes.finalUrl;
+    const finalOrigin = new URL(finalUrl).origin;
+    const ct = hdrs.get('content-type') || '';
+    const html = ct.includes('text/html') ? fetchRes.body : '';
+
+    // Security headers evaluation
+    const secSpecs = [
+      { key: 'strict-transport-security', label: 'HSTS (Strict-Transport-Security)', weight: 20, rec: 'Pasang max-age=31536000; includeSubDomains; preload.' },
+      { key: 'content-security-policy', label: 'CSP (Content-Security-Policy)', weight: 20, rec: 'Batasi sumber script/style/connect untuk cegah XSS.' },
+      { key: 'x-content-type-options', label: 'X-Content-Type-Options', weight: 12, rec: 'Set ke nosniff untuk mencegah MIME sniffing.' },
+      { key: 'x-frame-options', label: 'X-Frame-Options', weight: 12, rec: 'Set DENY atau SAMEORIGIN (atau frame-ancestors di CSP).' },
+      { key: 'referrer-policy', label: 'Referrer-Policy', weight: 10, rec: 'Gunakan strict-origin-when-cross-origin.' },
+      { key: 'permissions-policy', label: 'Permissions-Policy', weight: 8, rec: 'Nonaktifkan fitur browser tak terpakai (camera, mic, geolocation).' },
+      { key: 'cross-origin-opener-policy', label: 'COOP (Cross-Origin-Opener-Policy)', weight: 8, rec: 'Set same-origin untuk isolasi jendela browser.' },
+      { key: 'cross-origin-resource-policy', label: 'CORP (Cross-Origin-Resource-Policy)', weight: 5, rec: 'Set same-origin atau same-site untuk lindungi aset.' },
+      { key: 'cross-origin-embedder-policy', label: 'COEP (Cross-Origin-Embedder-Policy)', weight: 5, rec: 'Opsional: require-corp jika butuh isolasi cross-origin ketat.' },
+    ];
+
+    let secScore = 0;
+    const secHeaders = secSpecs.map((s) => {
+      const val = hdrs.get(s.key);
+      const present = Boolean(val && val.trim());
+      if (present) secScore += s.weight;
+      return { key: s.key, label: s.label, present, value: val ? val.slice(0, 180) : null, weight: s.weight, rec: s.rec };
+    });
+
+    const cookies = parseCookies(hdrs);
+    const serverHeader = hdrs.get('server') || '';
+    const poweredBy = hdrs.get('x-powered-by') || '';
+    const altSvc = hdrs.get('alt-svc') || '';
+    const http3Supported = /h3(?:-|=)/i.test(altSvc);
+
+    // Parallel DNS + robots + security.txt + DKIM probe
+    const [aRec, aaaaRec, cnameRec, nsRec, soaRec, mxRec, txtApex, dmarcRec, caaRec, dsRec, robotsRes, secTxtRes, dkimResults] =
+      await Promise.all([
+        dohQuery(check.host, 'A'),
+        dohQuery(check.host, 'AAAA'),
+        dohQuery(check.host, 'CNAME'),
+        dohQuery(check.apex, 'NS'),
+        dohQuery(check.apex, 'SOA'),
+        dohQuery(check.apex, 'MX'),
+        dohQuery(check.apex, 'TXT'),
+        dohQuery(`_dmarc.${check.apex}`, 'TXT'),
+        dohQuery(check.apex, 'CAA'),
+        dohQuery(check.apex, 'DS'),
+        fetch(`${finalOrigin}/robots.txt`, { headers: { 'User-Agent': 'AuditWeb/2.0' }, signal: AbortSignal.timeout(4500) }).catch(() => null),
+        fetch(`${finalOrigin}/.well-known/security.txt`, { headers: { 'User-Agent': 'AuditWeb/2.0' }, signal: AbortSignal.timeout(4500) }).catch(() => null),
+        Promise.all(
+          DKIM_SELECTORS.map(async (sel) => {
+            const q = await dohQuery(`${sel}._domainkey.${check.apex}`, 'TXT');
+            const found = (q.Answer || []).some((r) => /v=dkim1|p=/i.test(r.data || ''));
+            return found ? sel : null;
+          })
+        ),
+      ]);
+
+    const txtValues = (txtApex.Answer || []).map((r) => String(r.data || '').replace(/^"|"$/g, ''));
+    const spf = txtValues.find((v) => v.toLowerCase().startsWith('v=spf1')) || null;
+    const dmarc =
+      (dmarcRec.Answer || [])
+        .map((r) => String(r.data || '').replace(/^"|"$/g, ''))
+        .find((v) => v.toLowerCase().startsWith('v=dmarc1')) || null;
+    const dkimFound = dkimResults.filter(Boolean);
+
+    // Parse robots.txt & sitemap XML
+    let robotsText = '';
+    const robotsOk = Boolean(robotsRes && robotsRes.ok);
+    if (robotsOk) {
+      robotsText = (await robotsRes.text().catch(() => '')).slice(0, 40000);
+    }
+    const declaredSitemaps = [...robotsText.matchAll(/^Sitemap:\s*(\S+)/gim)].map((m) => m[1].trim());
+    const sitemapTarget = declaredSitemaps[0] || `${finalOrigin}/sitemap-index.xml`;
+
+    let sitemapInfo = { found: false, url: sitemapTarget, urlCount: 0, isIndex: false, lastmod: null, validXml: false };
+    try {
+      let smRes = await fetch(sitemapTarget, { headers: { 'User-Agent': 'AuditWeb/2.0' }, signal: AbortSignal.timeout(5000) });
+      if (!smRes.ok && !declaredSitemaps.length) {
+        const fb = `${finalOrigin}/sitemap.xml`;
+        const smRes2 = await fetch(fb, { headers: { 'User-Agent': 'AuditWeb/2.0' }, signal: AbortSignal.timeout(5000) });
+        if (smRes2.ok) {
+          smRes = smRes2;
+          sitemapInfo.url = fb;
+        }
+      }
+      if (smRes.ok) {
+        const xml = (await smRes.text().catch(() => '')).slice(0, 200000);
+        const isIndex = /<sitemapindex\b/i.test(xml);
+        const isUrlSet = /<urlset\b/i.test(xml);
+        const locs = (xml.match(/<loc>/gi) || []).length;
+        const lastmods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/gi)].map((m) => m[1].trim()).sort();
+        sitemapInfo = {
+          found: true,
+          url: sitemapInfo.url,
+          urlCount: locs,
+          isIndex,
+          validXml: isIndex || isUrlSet,
+          lastmod: lastmods.length ? lastmods[lastmods.length - 1] : null,
+        };
+      }
+    } catch {
+      // ignore sitemap errors
+    }
+
+    const seo = parseHtmlSeo(html, finalUrl);
+    seo.xRobotsTag = hdrs.get('x-robots-tag') || '';
+    seo.robotsTxt = robotsOk;
+    seo.robotsDeclaredSitemaps = declaredSitemaps;
+    seo.robotsDisallowCount = (robotsText.match(/^Disallow:\s*\S+/gim) || []).length;
+    seo.sitemap = sitemapInfo;
+
+    // Build findings & recommendations
+    const findings = [];
+    if (!finalUrl.startsWith('https://')) {
+      findings.push({ severity: 'critical', area: 'Transport', title: 'Situs tidak menggunakan HTTPS', rec: 'Aktifkan TLS/SSL dan redirect paksa HTTP → HTTPS.' });
+    }
+    for (const h of secHeaders) {
+      if (!h.present && h.weight >= 10) {
+        findings.push({ severity: h.weight >= 20 ? 'high' : 'medium', area: 'Security Headers', title: `Header ${h.label} belum terpasang`, rec: h.rec });
+      }
+    }
+    if (poweredBy) {
+      findings.push({ severity: 'low', area: 'Security Headers', title: `Header X-Powered-By terbuka (${poweredBy})`, rec: 'Hapus header X-Powered-By agar fingerprint stack tidak bocor.' });
+    }
+    if (!spf) findings.push({ severity: 'medium', area: 'Email/DNS', title: 'Record SPF tidak ditemukan', rec: 'Tambahkan TXT v=spf1 untuk mencegah email spoofing.' });
+    if (!dmarc) findings.push({ severity: 'medium', area: 'Email/DNS', title: 'Record DMARC tidak ditemukan', rec: 'Tambahkan TXT _dmarc dengan kebijakan minimal p=quarantine atau p=reject.' });
+    if (!Boolean(aRec.AD || (dsRec.Answer || []).length)) {
+      findings.push({ severity: 'low', area: 'Email/DNS', title: 'DNSSEC belum aktif', rec: 'Aktifkan DNSSEC di registrar/DNS provider untuk mencegah DNS spoofing.' });
+    }
+    if (seo.imgMissingAlt > 0) {
+      findings.push({ severity: 'low', area: 'SEO & A11y', title: `${seo.imgMissingAlt} dari ${seo.imgTotal} gambar tidak memiliki atribut alt`, rec: 'Tambahkan alt deskriptif (atau alt="" untuk dekorasi).' });
+    }
+    if (!seo.canonical) {
+      findings.push({ severity: 'low', area: 'SEO', title: 'Link canonical belum diset', rec: 'Tambahkan <link rel="canonical"> agar tidak terjadi duplikasi indeks.' });
+    }
+
+    const ipv4 = (aRec.Answer || []).filter((r) => r.type === 1).map((r) => r.data);
+    const ipv6 = (aaaaRec.Answer || []).filter((r) => r.type === 28).map((r) => r.data);
+
     return {
-      header: s.key,
-      label: s.label,
-      present,
-      value: val ? val.slice(0, 140) : null,
-      weight: s.weight,
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      durationMs: Date.now() - tStart,
+      targetUrl: check.url,
+      finalUrl,
+      host: check.host,
+      apexDomain: check.apex,
+      http: {
+        status: res.status,
+        https: finalUrl.startsWith('https://'),
+        ttfbMs: fetchRes.ttfbMs,
+        sizeBytes: fetchRes.byteLength,
+        sizeKb: Math.round((fetchRes.byteLength / 1024) * 10) / 10,
+        contentType: ct,
+        contentEncoding: hdrs.get('content-encoding') || 'none',
+        cacheControl: hdrs.get('cache-control') || null,
+        http3: http3Supported,
+        server: serverHeader || 'Hidden / Unknown',
+        poweredBy: poweredBy || null,
+        cdn: detectCdn(hdrs),
+        redirectChain: fetchRes.chain,
+        cookies,
+      },
+      security: {
+        score: secScore,
+        headers: secHeaders,
+        securityTxt: Boolean(secTxtRes && secTxtRes.ok),
+      },
+      dns: {
+        ipv4,
+        ipv6,
+        cname: (cnameRec.Answer || []).filter((r) => r.type === 5).map((r) => r.data),
+        ns: (nsRec.Answer || []).filter((r) => r.type === 2).map((r) => r.data),
+        soa: (soaRec.Answer || []).filter((r) => r.type === 6).map((r) => r.data)[0] || null,
+        mx: (mxRec.Answer || []).filter((r) => r.type === 15).map((r) => r.data),
+        caa: (caaRec.Answer || []).filter((r) => r.type === 257).map((r) => r.data),
+        ipv4Count: ipv4.length,
+        ipv6Count: ipv6.length,
+        mxCount: (mxRec.Answer || []).filter((r) => r.type === 15).length,
+        dnssec: Boolean(aRec.AD || (dsRec.Answer || []).length > 0),
+        spfPresent: Boolean(spf),
+        spf,
+        dmarcPresent: Boolean(dmarc),
+        dmarc,
+        caaPresent: (caaRec.Answer || []).some((r) => r.type === 257),
+        dkimSelectorsFound: dkimFound,
+      },
+      seo,
+      findings,
     };
-  });
-
-  // SEO extraction
-  const matchOne = (rx) => {
-    const m = html.match(rx);
-    return m ? m[1].trim() : null;
-  };
-  const title = matchOne(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const description = matchOne(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)
-    || matchOne(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i);
-  const canonical = matchOne(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)
-    || matchOne(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']canonical["']/i);
-  const ogTitle = matchOne(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
-  const ogImage = matchOne(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
-  const lang = matchOne(/<html[^>]+lang=["']([^"']+)["']/i);
-  const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(html);
-  const h1Count = (html.match(/<h1[\s>]/gi) || []).length;
-
-  // Parallel checks: robots.txt, sitemap, and DNS via Cloudflare DoH
-  const [robotsOk, sitemapIdxOk, sitemapXmlOk, dnsA, dnsAAAA, dnsMX, dnsTXT, dnsDMARC, dnsCAA] = await Promise.all([
-    fetch(`${origin}/robots.txt`, { method: 'GET' }).then((r) => r.ok).catch(() => false),
-    fetch(`${origin}/sitemap-index.xml`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false),
-    fetch(`${origin}/sitemap.xml`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false),
-    dohQuery(host, 'A'),
-    dohQuery(host, 'AAAA'),
-    dohQuery(apex, 'MX'),
-    dohQuery(apex, 'TXT'),
-    dohQuery(`_dmarc.${apex}`, 'TXT'),
-    dohQuery(apex, 'CAA'),
-  ]);
-
-  const txtRecords = (dnsTXT.Answer || []).map((a) => String(a.data || '').replace(/^"|"$/g, ''));
-  const dmarcRecords = (dnsDMARC.Answer || []).map((a) => String(a.data || '').replace(/^"|"$/g, ''));
-  const spf = txtRecords.find((t) => t.toLowerCase().includes('v=spf1')) || null;
-  const dmarc = dmarcRecords.find((t) => t.toLowerCase().includes('v=dmarc1')) || null;
-  const caa = (dnsCAA.Answer || []).map((a) => String(a.data || ''));
-
-  const result = {
-    ok: true,
-    checkedAt: new Date().toISOString(),
-    targetUrl,
-    finalUrl: pageRes.url,
-    host,
-    apexDomain: apex,
-    http: {
-      status: pageRes.status,
-      https: pageRes.url.startsWith('https://'),
-      ttfbMs,
-      server: hdrs.get('server') || 'Tidak diumumkan',
-      cacheControl: hdrs.get('cache-control') || 'Tidak diset',
-      contentEncoding: hdrs.get('content-encoding') || 'none',
-    },
-    security: {
-      score: secScore,
-      headers: securityHeaders,
-    },
-    dns: {
-      dnssec: Boolean(dnsA.AD),
-      ipv4Count: (dnsA.Answer || []).filter((a) => a.type === 1).length,
-      ipv6Count: (dnsAAAA.Answer || []).filter((a) => a.type === 28).length,
-      mxCount: (dnsMX.Answer || []).filter((a) => a.type === 15).length,
-      spfPresent: Boolean(spf),
-      spf: spf ? spf.slice(0, 120) : null,
-      dmarcPresent: Boolean(dmarc),
-      dmarc: dmarc ? dmarc.slice(0, 120) : null,
-      caaPresent: caa.length > 0,
-    },
-    seo: {
-      title,
-      titleLength: title ? title.length : 0,
-      description,
-      descriptionLength: description ? description.length : 0,
-      canonical,
-      ogTitlePresent: Boolean(ogTitle),
-      ogImagePresent: Boolean(ogImage),
-      lang,
-      hasViewport,
-      h1Count,
-      robotsTxt: robotsOk,
-      sitemap: sitemapIdxOk || sitemapXmlOk,
-    },
-  };
-
-  return Response.json(result, {
-    headers: {
-      'Cache-Control': 'public, max-age=120, s-maxage=300',
-      'X-Content-Type-Options': 'nosniff',
-    },
   });
 }
