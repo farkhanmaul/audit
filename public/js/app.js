@@ -707,6 +707,15 @@
     document.getElementById('person-json-btn')?.addEventListener('click', () => {
       if (lastPerson) downloadFile('auditperson-report.json', JSON.stringify(lastPerson, null, 2), 'application/json');
     });
+
+    document.querySelectorAll('[data-person-gh]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (ghInput) ghInput.value = b.dataset.personGh || '';
+        if (urlInput) urlInput.value = b.dataset.personUrl || '';
+        if (emailInput) emailInput.value = '';
+        personForm.requestSubmit();
+      });
+    });
   }
 
   // =========================================================================

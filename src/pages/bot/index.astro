@@ -3,74 +3,103 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 ---
 
 <AuditLayout
-  title="AuditBot — AI Crawler, WAF Bot & API Endpoint Tester | audit.farkhanmaul.id"
-  description="Periksa izin AI crawler di robots.txt (GPTBot, ClaudeBot, PerplexityBot, Bytespider), simulasi akses bot di WAF, serta uji CORS, rate-limit, JSON, dan OpenAPI endpoint."
+  title="AuditBot — AI Crawler, WAF Bot & API Endpoint | audit.farkhanmaul.id"
+  description="Periksa izin AI crawler di robots.txt, simulasi blokir bot di WAF, serta uji CORS, rate-limit, JSON, dan OpenAPI endpoint publik."
   canonical="https://audit.farkhanmaul.id/bot/"
   activeTab="bot"
 >
-  <section class="hero no-print">
-    <div class="hero-kicker">
-      <span class="mono">audit.farkhanmaul.id/bot</span>
-      <span class="pill pill-ok">Live</span>
-    </div>
-    <h1>AuditBot — AI Crawler, Bot WAF &amp; Endpoint API</h1>
-    <p class="hero-sub">
-      Cek bagaimana domain atau endpoint API kamu merespons <strong>10 crawler AI &amp; mesin pencari</strong>
-      (<code>robots.txt</code> + simulasi User-Agent live), serta verifikasi <strong>CORS</strong>, <strong>Rate-Limit</strong>,
-      <strong>JSON</strong>, dan <strong>OpenAPI/GraphQL</strong>.
-    </p>
+  <section class="hero-band no-print">
+    <div class="container">
+      <div class="hero-head">
+        <h1>Cek Akses Crawler AI &amp; Endpoint API</h1>
+        <p class="hero-sub">
+          Lihat bot mana yang diizinkan atau diblokir WAF, plus periksa CORS, validitas JSON, dan rate-limit endpoint publik.
+        </p>
+      </div>
 
-    <form class="audit-form" id="bot-form">
-      <label class="sr-only" for="bot-url">URL domain atau API target</label>
-      <input
-        type="text"
-        id="bot-url"
-        class="url-input"
-        placeholder="contoh: https://farkhanmaul.id atau https://audit.farkhanmaul.id/api/health"
-        value="https://farkhanmaul.id"
-        required
-      />
-      <button type="submit" class="btn btn-primary" id="bot-run-btn">Jalankan AuditBot →</button>
-    </form>
+      <div class="scan-box">
+        <form class="audit-form" id="bot-form">
+          <label class="sr-only" for="bot-url">URL domain atau API target</label>
+          <input
+            type="text"
+            id="bot-url"
+            class="url-input"
+            placeholder="Masukkan domain atau endpoint API, misal: farkhanmaul.id"
+            value="https://farkhanmaul.id"
+            required
+          />
+          <button type="submit" class="btn btn-primary" id="bot-run-btn">Jalankan AuditBot →</button>
+        </form>
 
-    <div class="preset-row">
-      <span>Coba cepat:</span>
-      <button type="button" class="chip" data-bot-preset="https://farkhanmaul.id">farkhanmaul.id</button>
-      <button type="button" class="chip" data-bot-preset="https://cpns.farkhanmaul.id">cpns.farkhanmaul.id</button>
-      <button type="button" class="chip" data-bot-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
-      <button type="button" class="chip" data-bot-preset="https://api.github.com">api.github.com</button>
+        <div class="preset-row">
+          <span>Coba cepat:</span>
+          <button type="button" class="chip" data-bot-preset="https://farkhanmaul.id">farkhanmaul.id</button>
+          <button type="button" class="chip" data-bot-preset="https://cpns.farkhanmaul.id">cpns.farkhanmaul.id</button>
+          <button type="button" class="chip" data-bot-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
+          <button type="button" class="chip" data-bot-preset="https://api.github.com">api.github.com</button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <div class="status-bar" id="bot-status-bar" hidden>
-    <span id="bot-status-text">Memeriksa...</span>
-    <div class="action-row no-print" id="bot-actions" hidden>
-      <button type="button" class="btn" id="bot-copy-btn">Salin Link</button>
-      <button type="button" class="btn" id="bot-json-btn">Unduh JSON</button>
+  <div class="content-band">
+    <div class="container">
+      <div class="status-bar" id="bot-status-bar" hidden>
+        <span id="bot-status-text">Memeriksa...</span>
+        <div class="action-row no-print" id="bot-actions" hidden>
+          <button type="button" class="btn" id="bot-copy-btn">Salin Link</button>
+          <button type="button" class="btn" id="bot-json-btn">Unduh JSON</button>
+        </div>
+      </div>
+
+      <section class="results-area" id="bot-results" hidden>
+        <div class="two-col">
+          <article class="panel">
+            <h2>Matriks robots.txt (AI &amp; Search Bots) <span class="mono muted" id="bot-robots-meta"></span></h2>
+            <ul class="check-list" id="bot-robots-list"></ul>
+          </article>
+          <article class="panel">
+            <h2>Simulasi Akses Bot Live (Edge / WAF)</h2>
+            <ul class="check-list" id="bot-sim-list"></ul>
+          </article>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h2>Inspeksi Endpoint API, CORS &amp; Rate-Limit</h2>
+            <ul class="check-list" id="bot-ep-list"></ul>
+          </article>
+          <article class="panel">
+            <h2>Deteksi OpenAPI, Swagger &amp; GraphQL</h2>
+            <ul class="check-list" id="bot-disc-list"></ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block no-print" aria-label="Cakupan pemeriksaan AuditBot">
+        <div class="strip-head">
+          <h2>Yang Diperiksa di AuditBot</h2>
+          <span class="mono muted">robots.txt · WAF · API</span>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <strong>Matriks 10 Bot AI &amp; Search</strong>
+            <p>Cek aturan robots.txt untuk Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot, hingga Bytespider.</p>
+          </article>
+          <article class="feature-card">
+            <strong>Simulasi Blokir WAF</strong>
+            <p>Bandingkan respons HTTP browser biasa dengan crawler AI secara langsung untuk melihat proteksi edge.</p>
+          </article>
+          <article class="feature-card">
+            <strong>CORS &amp; Rate-Limit</strong>
+            <p>Uji preflight OPTIONS, Access-Control-Allow-Origin, validitas JSON, serta header batas request.</p>
+          </article>
+          <article class="feature-card">
+            <strong>Deteksi Dokumen API</strong>
+            <p>Periksa ketersediaan path standar OpenAPI, Swagger JSON, halaman dokumentasi, dan GraphQL.</p>
+          </article>
+        </div>
+      </section>
     </div>
   </div>
-
-  <section class="results-area" id="bot-results" hidden>
-    <div class="two-col">
-      <article class="panel">
-        <h2>Matriks robots.txt (AI &amp; Search Bots) <span class="mono muted" id="bot-robots-meta"></span></h2>
-        <ul class="check-list" id="bot-robots-list"></ul>
-      </article>
-      <article class="panel">
-        <h2>Simulasi Akses Bot Live (Edge / WAF)</h2>
-        <ul class="check-list" id="bot-sim-list"></ul>
-      </article>
-    </div>
-
-    <div class="two-col">
-      <article class="panel">
-        <h2>Inspeksi Endpoint API, CORS &amp; Rate-Limit</h2>
-        <ul class="check-list" id="bot-ep-list"></ul>
-      </article>
-      <article class="panel">
-        <h2>Deteksi OpenAPI, Swagger &amp; GraphQL</h2>
-        <ul class="check-list" id="bot-disc-list"></ul>
-      </article>
-    </div>
-  </section>
 </AuditLayout>
