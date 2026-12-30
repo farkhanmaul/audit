@@ -259,6 +259,111 @@ html[data-theme='dark'] .ico-sun { display: block; }
   margin-bottom: 22px;
 }
 
+.hero-head-tight {
+  margin-bottom: 0;
+}
+
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-decoration: none;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.choice-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.choice-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.choice-card h2 {
+  margin: 2px 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.choice-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.55;
+  flex: 1;
+}
+
+.choice-cta {
+  margin-top: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.summary-text {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.identity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.id-chip {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.id-chip span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.id-chip strong {
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.src-link {
+  color: var(--blue);
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.src-link:hover { text-decoration: underline; }
+
 .hero-head h1 {
   margin: 0 0 8px;
   font-size: clamp(1.55rem, 3vw, 2.15rem);
@@ -556,20 +661,21 @@ html[data-theme='dark'] .ico-sun { display: block; }
 .print-head { display: none; }
 
 @media (max-width: 960px) {
-  .scope-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scope-bar,
+  .identity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .score-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .person-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 760px) {
   .score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .two-col,
-  .person-form { grid-template-columns: 1fr; }
+  .home-cards { grid-template-columns: 1fr; }
   .topbar-inner { flex-wrap: wrap; padding: 10px 0; min-height: auto; }
   .suite-nav { order: 3; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 6px; margin-top: 4px; }
   .suite-tab { padding: 6px 12px; }
   .hero-band { padding: 24px 0 28px; }
-  .scope-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scope-bar,
+  .identity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media print {

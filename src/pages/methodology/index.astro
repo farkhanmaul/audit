@@ -10,9 +10,9 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 >
   <section class="hero-band">
     <div class="container">
-      <div class="hero-head">
+      <div class="hero-head hero-head-tight">
         <h1>Sumber &amp; Privasi</h1>
-        <p class="hero-sub">Berjalan langsung dari edge, tanpa menyimpan data pribadi.</p>
+        <p class="hero-sub">Berjalan di Cloudflare Edge, tanpa menyimpan data pengguna.</p>
       </div>
     </div>
   </section>
@@ -25,8 +25,8 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
           <ul class="check-list">
             <li class="check-item"><div><strong>Performa</strong><div class="muted">Google PageSpeed Insights v5 &amp; CrUX</div></div><span class="pill pill-ok">Google</span></li>
             <li class="check-item"><div><strong>DNS &amp; SSL</strong><div class="muted">Cloudflare DoH, rdap.org, CertSpotter, crt.sh, SSL Labs</div></div><span class="pill pill-ok">Publik</span></li>
-            <li class="check-item"><div><strong>Keamanan</strong><div class="muted">Mozilla Observatory v2, OSV.dev, URLhaus, Google Safe Browsing, VirusTotal</div></div><span class="pill pill-ok">Standar</span></li>
-            <li class="check-item"><div><strong>Jaringan &amp; Profil</strong><div class="muted">IPinfo Lite, RIPEstat, Shodan InternetDB, Green Web, GitHub, Gravatar</div></div><span class="pill pill-ok">Terbuka</span></li>
+            <li class="check-item"><div><strong>Keamanan</strong><div class="muted">Mozilla Observatory v2, URLhaus, Google Safe Browsing, VirusTotal</div></div><span class="pill pill-ok">Standar</span></li>
+            <li class="check-item"><div><strong>Jaringan &amp; Riset Publik</strong><div class="muted">IPinfo Lite, RIPEstat, Shodan InternetDB, Tavily, GitHub, Groq/OpenRouter</div></div><span class="pill pill-ok">Terbuka</span></li>
           </ul>
         </article>
 
@@ -35,8 +35,8 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
           <ul class="check-list">
             <li class="check-item"><div><strong>Blokir SSRF</strong><div class="muted">IP privat, localhost, cloud metadata, dan redirect internal ditolak.</div></div><span class="pill pill-ok">Aktif</span></li>
             <li class="check-item"><div><strong>Tanpa Database</strong><div class="muted">Hasil tidak disimpan permanen, hanya cache edge sementara.</div></div><span class="pill pill-ok">Stateless</span></li>
-            <li class="check-item"><div><strong>Hanya Data Publik</strong><div class="muted">Tab Person tidak mengambil data privat atau kredensial.</div></div><span class="pill pill-ok">Etis</span></li>
-            <li class="check-item"><div><strong>API Key di Server</strong><div class="muted">Tersimpan terenkripsi di server, tidak terekspos ke browser.</div></div><span class="pill pill-ok">Aman</span></li>
+            <li class="check-item"><div><strong>Hanya Data Publik</strong><div class="muted">Menu Person hanya merangkum halaman terbuka dengan sitasi sumber asli.</div></div><span class="pill pill-ok">Etis</span></li>
+            <li class="check-item"><div><strong>Isolasi API Key</strong><div class="muted">Seluruh key terisolasi di Cloudflare Secrets dan tidak pernah dikirim ke prompt AI.</div></div><span class="pill pill-ok">Aman</span></li>
           </ul>
         </article>
       </div>

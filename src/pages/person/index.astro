@@ -4,7 +4,7 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 
 <AuditLayout
   title="Person — audit.farkhanmaul.id"
-  description="Cek profil publik GitHub, website pribadi, SPF/DMARC domain, dan Gravatar."
+  description="Telusuri dan rangkum profil publik seseorang berbasis pencarian web dan AI dengan sumber terverifikasi."
   canonical="https://audit.farkhanmaul.id/person/"
   activeTab="person"
 >
@@ -12,32 +12,26 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
     <div class="container">
       <div class="hero-head">
         <h1>Cek Profil Publik</h1>
-        <p class="hero-sub">GitHub, portofolio, email domain, dan Gravatar — hanya data terbuka.</p>
+        <p class="hero-sub">Masukkan nama, username, profesi, atau instansi dalam satu kolom.</p>
       </div>
 
       <div class="scan-box">
-        <form class="person-form" id="person-form">
-          <div>
-            <label class="field-lbl" for="person-gh">GitHub</label>
-            <input type="text" id="person-gh" class="url-input" placeholder="farkhanmaul" value="farkhanmaul" />
-          </div>
-          <div>
-            <label class="field-lbl" for="person-url">Website</label>
-            <input type="text" id="person-url" class="url-input" placeholder="farkhanmaul.id" value="https://farkhanmaul.id" />
-          </div>
-          <div>
-            <label class="field-lbl" for="person-email">Email (opsional · Gravatar)</label>
-            <input type="email" id="person-email" class="url-input" placeholder="hash SHA-256 lokal" />
-          </div>
-          <div>
-            <button type="submit" class="btn btn-primary" id="person-run-btn">Cek →</button>
-          </div>
+        <form class="audit-form" id="person-form">
+          <label class="sr-only" for="person-q">Nama atau kata kunci pencarian</label>
+          <input
+            type="text"
+            id="person-q"
+            class="url-input"
+            placeholder="misal: farkhanmaul developer atau M. Farkhan Maulana Jakarta"
+            required
+          />
+          <button type="submit" class="btn btn-primary" id="person-run-btn">Cari →</button>
         </form>
 
         <div class="preset-row">
           <span>Contoh:</span>
-          <button type="button" class="chip" data-person-gh="farkhanmaul" data-person-url="https://farkhanmaul.id">farkhanmaul</button>
-          <button type="button" class="chip" data-person-gh="torvalds" data-person-url="">torvalds</button>
+          <button type="button" class="chip" data-person-q="farkhanmaul developer">farkhanmaul developer</button>
+          <button type="button" class="chip" data-person-q="M. Farkhan Maulana software engineer">M. Farkhan Maulana software engineer</button>
         </div>
       </div>
     </div>
@@ -46,41 +40,59 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
   <div class="content-band">
     <div class="container">
       <div class="status-bar" id="person-status-bar" hidden>
-        <span id="person-status-text">Memeriksa...</span>
+        <span id="person-status-text">Menelusuri sumber publik...</span>
         <div class="action-row no-print" id="person-actions" hidden>
+          <button type="button" class="btn" id="person-copy-btn">Salin Link</button>
           <button type="button" class="btn" id="person-json-btn">JSON</button>
+          <button type="button" class="btn" id="person-print-btn">PDF</button>
         </div>
       </div>
 
       <section class="results-area" id="person-results" hidden>
+        <div class="print-head">
+          <strong id="person-print-title">Profil Publik</strong>
+          <span class="mono muted" id="person-print-meta"></span>
+        </div>
+
+        <article class="panel panel-mb">
+          <h2>Ringkasan <span class="pill pill-info" id="person-conf">—</span></h2>
+          <p class="summary-text" id="person-summary"></p>
+          <div class="identity-grid" id="person-identity"></div>
+        </article>
+
         <div class="two-col">
           <article class="panel">
-            <h2>GitHub</h2>
-            <ul class="check-list" id="person-gh-list"></ul>
+            <h2>Pendidikan &amp; Alumni</h2>
+            <ul class="check-list" id="person-edu-list"></ul>
           </article>
           <article class="panel">
-            <h2>Website &amp; Domain</h2>
-            <ul class="check-list" id="person-site-list"></ul>
+            <h2>Pengalaman &amp; Karier</h2>
+            <ul class="check-list" id="person-exp-list"></ul>
           </article>
         </div>
 
         <div class="two-col">
           <article class="panel">
-            <h2>Gravatar &amp; Entitas</h2>
-            <ul class="check-list" id="person-id-list"></ul>
+            <h2>Kontak &amp; Tautan Publik</h2>
+            <ul class="check-list" id="person-contact-list"></ul>
           </article>
           <article class="panel">
-            <h2>Tautan &amp; Subdomain</h2>
-            <ul class="check-list" id="person-links-list"></ul>
+            <h2>Keahlian &amp; Sorotan</h2>
+            <ul class="check-list" id="person-hl-list"></ul>
           </article>
         </div>
+
+        <article class="panel">
+          <h2>Sumber Referensi <span class="mono muted" id="person-src-meta"></span></h2>
+          <ul class="check-list" id="person-src-list"></ul>
+        </article>
       </section>
 
       <div class="scope-bar no-print">
-        <span class="scope-item"><strong>GitHub</strong> Bio, Repo &amp; Tautan</span>
-        <span class="scope-item"><strong>Web</strong> Schema Person &amp; rel="me"</span>
-        <span class="scope-item"><strong>Domain</strong> SPF, DMARC &amp; CT Log</span>
-        <span class="scope-item"><strong>Gravatar</strong> Hash SHA-256 Lokal</span>
+        <span class="scope-item"><strong>1 Kolom</strong> Diolah otomatis ke 3 query</span>
+        <span class="scope-item"><strong>Bersumber</strong> Pencarian web live &amp; GitHub</span>
+        <span class="scope-item"><strong>Anti-Ngarang</strong> Hanya fakta dari halaman publik</span>
+        <span class="scope-item"><strong>Etis</strong> Tanpa data privat atau bocor</span>
       </div>
     </div>
   </div>

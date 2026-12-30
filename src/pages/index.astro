@@ -1,24 +1,54 @@
 ---
 import AuditLayout from '../layouts/AuditLayout.astro';
-import WebAuditView from '../components/WebAuditView.astro';
 
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: 'audit.farkhanmaul.id',
   url: 'https://audit.farkhanmaul.id/',
-  applicationCategory: 'DeveloperApplication',
+  applicationCategory: 'UtilitiesApplication',
   inLanguage: 'id',
   author: { '@type': 'Person', name: 'M. Farkhan Maulana', url: 'https://farkhanmaul.id/' },
 };
 ---
 
 <AuditLayout
-  title="audit.farkhanmaul.id — Cek Website, Bot, Stack & Profil"
-  description="Cek performa, keamanan header, DNS, SSL, SEO, crawler bot, dan stack teknologi secara langsung."
+  title="audit.farkhanmaul.id — Cek Website & Profil Publik"
+  description="Pilih layanan: cek kesehatan teknis website atau telusuri profil publik seseorang berbasis pencarian web dan AI."
   canonical="https://audit.farkhanmaul.id/"
-  activeTab="web"
+  activeTab="home"
   schema={schema}
 >
-  <WebAuditView />
+  <section class="hero-band">
+    <div class="container">
+      <div class="hero-head hero-head-tight">
+        <h1>Pilih Layanan</h1>
+        <p class="hero-sub">Cek teknis website atau telusuri profil publik dengan AI.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="content-band">
+    <div class="container">
+      <div class="home-cards">
+        <a class="choice-card" href="/web/">
+          <div class="choice-ico" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <h2>Web</h2>
+          <p>Cek performa PageSpeed, keamanan header, DNS, SSL, SEO, reputasi VirusTotal, dan tech stack domain publik.</p>
+          <span class="choice-cta">Buka Web →</span>
+        </a>
+
+        <a class="choice-card" href="/person/">
+          <div class="choice-ico" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <h2>Person</h2>
+          <p>Masukkan nama atau info singkat dalam satu kolom — AI menelusuri sumber publik dan merangkum profil, pendidikan, karier, dan tautan resmi.</p>
+          <span class="choice-cta">Buka Person →</span>
+        </a>
+      </div>
+    </div>
+  </div>
 </AuditLayout>

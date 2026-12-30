@@ -5,7 +5,7 @@ interface Props {
   title: string;
   description: string;
   canonical: string;
-  activeTab: 'web' | 'bot' | 'apps' | 'person' | 'methodology' | 'none';
+  activeTab: 'home' | 'web' | 'person' | 'methodology' | 'none';
   noindex?: boolean;
   schema?: Record<string, unknown>;
 }
@@ -14,8 +14,6 @@ const { title, description, canonical, activeTab, noindex = false, schema } = As
 
 const tabs = [
   { id: 'web', label: 'Web', href: '/web/' },
-  { id: 'bot', label: 'Bot', href: '/bot/' },
-  { id: 'apps', label: 'Apps', href: '/apps/' },
   { id: 'person', label: 'Person', href: '/person/' },
 ] as const;
 ---
@@ -82,8 +80,6 @@ const tabs = [
         <span>© 2026 <a href="https://farkhanmaul.id">farkhanmaul.id</a></span>
         <div class="footer-links">
           <a href="/web/">Web</a>
-          <a href="/bot/">Bot</a>
-          <a href="/apps/">Apps</a>
           <a href="/person/">Person</a>
           <a href="/methodology/">Sumber &amp; Privasi</a>
           <a href="https://github.com/farkhanmaul/audit" target="_blank" rel="noopener noreferrer">GitHub</a>
