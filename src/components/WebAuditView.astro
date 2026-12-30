@@ -46,6 +46,22 @@
       </div>
     </div>
 
+    <div class="loader-card loader-compact no-print" id="web-loader" aria-live="polite" hidden>
+      <div class="loader-beam"><span class="loader-beam-fill"></span></div>
+      <div class="loader-head">
+        <div class="loader-title-wrap">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <strong id="web-loader-title">Memindai secara paralel...</strong>
+        </div>
+        <span class="mono muted" id="web-loader-timer">0.0s</span>
+      </div>
+      <div class="stream-chips">
+        <span class="stream-chip is-active" id="wchip-core"><span class="step-ico"></span>HTTP, Headers &amp; DNS</span>
+        <span class="stream-chip is-active" id="wchip-deep"><span class="step-ico"></span>SSL, RDAP &amp; VirusTotal</span>
+        <span class="stream-chip is-active" id="wchip-psi"><span class="step-ico"></span>Google PageSpeed</span>
+      </div>
+    </div>
+
     <section class="results-area" id="results-area" hidden>
       <div class="print-head">
         <strong id="print-title">Laporan Web</strong>

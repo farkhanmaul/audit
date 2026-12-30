@@ -74,13 +74,38 @@
     const statusText = document.getElementById('status-text');
     const exportActions = document.getElementById('export-actions');
     const resultsArea = document.getElementById('results-area');
+    const webLoader = document.getElementById('web-loader');
+    const webLoaderTitle = document.getElementById('web-loader-title');
+    const webLoaderTimer = document.getElementById('web-loader-timer');
+    const wchipCore = document.getElementById('wchip-core');
+    const wchipDeep = document.getElementById('wchip-deep');
+    const wchipPsi = document.getElementById('wchip-psi');
+    let webTimerId = null;
+
+    const setChip = (el, state) => {
+      if (!el) return;
+      el.classList.remove('is-active', 'is-done', 'is-fail');
+      el.classList.add(state);
+    };
 
     async function runWebAudit(targetUrl, strategy) {
       lastAudit = null;
       lastDeep = null;
       lastPsi = null;
-      if (statusBar) statusBar.hidden = false;
+      if (webTimerId) clearInterval(webTimerId);
+      const t0 = Date.now();
+      if (statusBar) statusBar.hidden = true;
       if (exportActions) exportActions.hidden = true;
+      if (webLoader) webLoader.hidden = false;
+      if (webLoaderTitle) webLoaderTitle.textContent = `Memindai ${targetUrl}...`;
+      if (webLoaderTimer) webLoaderTimer.textContent = '0.0s';
+      setChip(wchipCore, 'is-active');
+      setChip(wchipDeep, 'is-active');
+      setChip(wchipPsi, 'is-active');
+      webTimerId = setInterval(() => {
+        if (webLoaderTimer) webLoaderTimer.textContent = `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+      }, 100);
+
       if (resultsArea) resultsArea.hidden = false;
       if (runBtn) {
         runBtn.disabled = true;
@@ -184,8 +209,11 @@
             ];
             seoList.innerHTML = rows.map(([t, sub, p, c]) => row(t, sub, p, c)).join('');
           }
+          setChip(wchipCore, 'is-done');
         })
         .catch((err) => {
+          setChip(wchipCore, 'is-fail');
+          if (statusBar) statusBar.hidden = false;
           if (statusText) statusText.textContent = `Gagal: ${err.message}`;
         });
 
@@ -266,8 +294,12 @@
             }
             netList.innerHTML = rows.join('');
           }
+          setChip(wchipDeep, 'is-done');
         })
-        .catch(() => setScore('sc-obs', 'N/A'));
+        .catch(() => {
+          setScore('sc-obs', 'N/A');
+          setChip(wchipDeep, 'is-fail');
+        });
 
       const pPsi = fetch(`/api/pagespeed?url=${encodeURIComponent(targetUrl)}&strategy=${encodeURIComponent(strategy)}`)
         .then((r) => r.json())
@@ -298,19 +330,24 @@
             }
             psiList.innerHTML = rows.join('');
           }
+          setChip(wchipPsi, 'is-done');
         })
         .catch((err) => {
           setScore('sc-perf', 'ERR');
+          setChip(wchipPsi, 'is-fail');
           if (psiList) psiList.innerHTML = row('PageSpeed gagal', err.message, 'Gagal', 'pill-fail');
         });
 
       await Promise.allSettled([pAudit, pDeep, pPsi]);
+      if (webTimerId) clearInterval(webTimerId);
+      if (webLoader) webLoader.hidden = true;
+      if (statusBar) statusBar.hidden = false;
       if (runBtn) {
         runBtn.disabled = false;
         runBtn.textContent = 'Cek →';
       }
       if (lastAudit && statusText) {
-        statusText.textContent = `Selesai — ${lastAudit.finalUrl} (${lastAudit.durationMs}ms)`;
+        statusText.textContent = `Selesai — ${lastAudit.finalUrl} (${((Date.now() - t0) / 1000).toFixed(1)}s)`;
         if (exportActions) exportActions.hidden = false;
       }
     }
@@ -373,17 +410,70 @@
     const txt = document.getElementById('person-status-text');
     const acts = document.getElementById('person-actions');
     const resArea = document.getElementById('person-results');
+    const loader = document.getElementById('person-loader');
+    const loaderTitle = document.getElementById('person-loader-title');
+    const loaderTimer = document.getElementById('person-loader-timer');
+    const stepEls = [...document.querySelectorAll('[data-pstep]')];
+    let pTimerId = null;
+    let pStepIds = [];
+
+    const stageTitles = [
+      'Menyusun query riset...',
+      'Menelusuri sumber web publik & GitHub...',
+      'Menyaring kecocokan identitas & fakta...',
+      'Merangkum profil terstruktur dengan AI...',
+    ];
+
+    function startPersonLoader(query) {
+      stopPersonLoader();
+      const t0 = Date.now();
+      if (bar) bar.hidden = true;
+      if (acts) acts.hidden = true;
+      if (resArea) resArea.hidden = true;
+      if (loader) loader.hidden = false;
+      if (loaderTimer) loaderTimer.textContent = '0.0s';
+
+      const activateStep = (idx) => {
+        if (loaderTitle) loaderTitle.textContent = `${stageTitles[idx] || stageTitles[3]} ("${query}")`;
+        stepEls.forEach((el, i) => {
+          el.classList.remove('is-active', 'is-done');
+          if (i < idx) el.classList.add('is-done');
+          else if (i === idx) el.classList.add('is-active');
+        });
+      };
+
+      activateStep(0);
+      pStepIds = [
+        setTimeout(() => activateStep(1), 450),
+        setTimeout(() => activateStep(2), 1400),
+        setTimeout(() => activateStep(3), 2400),
+      ];
+      pTimerId = setInterval(() => {
+        if (loaderTimer) loaderTimer.textContent = `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+      }, 100);
+    }
+
+    function stopPersonLoader(markAllDone = false) {
+      if (pTimerId) clearInterval(pTimerId);
+      pTimerId = null;
+      pStepIds.forEach((id) => clearTimeout(id));
+      pStepIds = [];
+      if (markAllDone) {
+        stepEls.forEach((el) => {
+          el.classList.remove('is-active');
+          el.classList.add('is-done');
+        });
+      }
+      if (loader) loader.hidden = true;
+    }
 
     async function runPersonSearch(query) {
       lastPerson = null;
-      if (bar) bar.hidden = false;
-      if (acts) acts.hidden = true;
-      if (resArea) resArea.hidden = true;
+      startPersonLoader(query);
       if (runBtn) {
         runBtn.disabled = true;
         runBtn.textContent = 'Mencari...';
       }
-      if (txt) txt.textContent = `Menelusuri sumber publik & merangkum "${query}"...`;
 
       try {
         const res = await fetch(`/api/person?q=${encodeURIComponent(query)}`);
@@ -470,10 +560,14 @@
             : row('Tidak ada sumber ditemukan', '', 'N/A', 'pill-soon');
         }
 
+        stopPersonLoader(true);
+        if (bar) bar.hidden = false;
         if (resArea) resArea.hidden = false;
-        if (txt) txt.textContent = `Selesai — ${d.sources?.length || 0} sumber publik dianalisis (${d.durationMs}ms)`;
+        if (txt) txt.textContent = `Selesai — ${d.sources?.length || 0} sumber dianalisis (${(d.durationMs / 1000).toFixed(1)}s${d.model ? ` · ${d.model}` : ''})`;
         if (acts) acts.hidden = false;
       } catch (err) {
+        stopPersonLoader(false);
+        if (bar) bar.hidden = false;
         if (txt) txt.textContent = `Gagal: ${err.message}`;
       } finally {
         if (runBtn) {

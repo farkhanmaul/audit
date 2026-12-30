@@ -503,8 +503,212 @@ html[data-theme='dark'] .ico-sun { display: block; }
 }
 
 .status-bar[hidden],
-.results-area[hidden] {
+.results-area[hidden],
+.loader-card[hidden] {
   display: none;
+}
+
+/* =========================================================================
+   DYNAMIC MULTI-STAGE LOADER (smooth motion, zero monotony, crisp craft)
+   ========================================================================= */
+.loader-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.loader-compact {
+  padding: 14px 18px;
+}
+
+.loader-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.loader-beam-fill {
+  display: block;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--ink) 45%, var(--blue) 75%, transparent);
+  animation: beamSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes beamSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+.loader-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.loader-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9rem;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--blue);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent);
+  animation: radarPulse 1.5s ease-out infinite;
+}
+
+@keyframes radarPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent); }
+  75% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.loader-steps {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.loader-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 0.82rem;
+  color: var(--muted);
+  transition: border-color 200ms ease, color 200ms ease, transform 200ms ease;
+}
+
+.loader-step.is-active {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--ink);
+  transform: translateX(2px);
+}
+
+.loader-step.is-done {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+}
+
+.stream-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stream-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition: border-color 200ms ease, color 200ms ease;
+}
+
+.stream-chip.is-done {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 40%, var(--border));
+}
+
+.stream-chip.is-fail {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--border));
+}
+
+.step-ico {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.is-active .step-ico {
+  border-color: var(--border);
+  border-top-color: var(--ink);
+  animation: spinRing 700ms linear infinite;
+}
+
+.is-done .step-ico {
+  border-color: var(--green);
+  background: var(--green);
+  animation: none;
+}
+
+.is-done .step-ico::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 1px;
+  width: 4px;
+  height: 7px;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+@keyframes spinRing {
+  to { transform: rotate(360deg); }
+}
+
+.skel-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skel-bar {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-2) 20%, var(--border) 50%, var(--surface-2) 80%);
+  background-size: 220% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skel-w70 { width: 70%; }
+.skel-w95 { width: 95%; }
+.skel-w55 { width: 55%; }
+
+@keyframes shimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -40% 0; }
+}
+
+@media (max-width: 760px) {
+  .loader-steps { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-beam-fill, .pulse-dot, .is-active .step-ico, .skel-bar { animation: none; }
 }
 
 .action-row {
