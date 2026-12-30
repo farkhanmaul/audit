@@ -822,13 +822,6 @@
       if (q) runPersonSearch(q);
     });
 
-    document.querySelectorAll('[data-person-q]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (qInput) qInput.value = b.dataset.personQ || '';
-        if (b.dataset.personQ) runPersonSearch(b.dataset.personQ);
-      });
-    });
-
     document.getElementById('person-copy-btn')?.addEventListener('click', (e) => {
       if (lastPerson) copyShareUrl(e.currentTarget, { q: lastPerson.query });
     });
