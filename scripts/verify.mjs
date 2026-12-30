@@ -5,8 +5,6 @@ const distDir = path.resolve('dist');
 const required = [
   'index.html',
   'web/index.html',
-  'bot/index.html',
-  'apps/index.html',
   'person/index.html',
   'methodology/index.html',
   '404.html',
@@ -24,7 +22,7 @@ for (const rel of required) {
   }
 }
 
-for (const page of ['index.html', 'web/index.html', 'bot/index.html', 'apps/index.html', 'person/index.html', 'methodology/index.html']) {
+for (const page of ['index.html', 'web/index.html', 'person/index.html', 'methodology/index.html']) {
   const html = fs.readFileSync(path.join(distDir, page), 'utf8');
   if (/\sstyle="/i.test(html)) {
     console.error(`Inline style detected in ${page}`);
@@ -32,4 +30,4 @@ for (const page of ['index.html', 'web/index.html', 'bot/index.html', 'apps/inde
   }
 }
 
-console.log('Audit Suite full verification passed! (6 pages + 4 live modules)');
+console.log('audit.farkhanmaul.id verification passed! (Home + Web + Person + Methodology)');

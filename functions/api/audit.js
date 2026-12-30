@@ -2,6 +2,24 @@ import { normalizeAndValidateUrl, assertPublicDns, dohQuery, safeFetch, withEdge
 
 const DKIM_SELECTORS = ['default', 'google', 'selector1', 'selector2', 'k1', 's1', 'mail', 'dkim', 'cf2024-1'];
 
+function detectTechStack(html, hdrs) {
+  const checks = [
+    ['Astro', /astro-island|data-astro-cid|generator["'][^>]+Astro/i.test(html)],
+    ['Next.js', /__NEXT_DATA__|\/_next\/static/i.test(html) || /next\.js/i.test(hdrs.get('x-powered-by') || '')],
+    ['Nuxt', /__NUXT__|\/_nuxt\//i.test(html)],
+    ['React', /data-reactroot|react-dom/i.test(html)],
+    ['Vue.js', /data-v-[0-9a-f]{6,}|vue(?:\.runtime)?(?:\.min)?\.js/i.test(html)],
+    ['WordPress', /\/wp-content\/|\/wp-includes\//i.test(html)],
+    ['Tailwind CSS', /tailwindcss|--tw-ring-inset/i.test(html)],
+    ['Cloudflare', Boolean(hdrs.get('cf-ray')) || /cloudflare/i.test(hdrs.get('server') || '')],
+    ['Vercel', Boolean(hdrs.get('x-vercel-id'))],
+    ['Netlify', Boolean(hdrs.get('x-nf-request-id'))],
+    ['Nginx', /nginx/i.test(hdrs.get('server') || '')],
+    ['PWA Manifest', /<link[^>]+rel=["']manifest["']/i.test(html)],
+  ];
+  return checks.filter(([, ok]) => ok).map(([name]) => name);
+}
+
 function detectCdn(headers) {
   if (headers.get('cf-ray')) return 'Cloudflare';
   if (headers.get('x-vercel-id')) return 'Vercel Edge';
@@ -364,6 +382,7 @@ export async function onRequestGet(context) {
         dkimSelectorsFound: dkimFound,
       },
       seo,
+      stack: detectTechStack(html, hdrs),
       findings,
     };
   });
