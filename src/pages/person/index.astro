@@ -78,6 +78,11 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 
         <!-- SINGLE-PAGE REAL-DATA DOSSIER (NO TABS) -->
         <div id="person-dossier" hidden>
+          <div class="notice-red" id="person-notice" role="note" hidden>
+            <strong class="notice-red-title">Data Publik · Bukan untuk Disalahgunakan</strong>
+            <p class="notice-red-text" id="person-notice-text"></p>
+          </div>
+
           <article class="profile-hero">
             <div class="profile-hero-top" id="person-hero-top">
               <div class="profile-photo" id="person-photo" hidden></div>
