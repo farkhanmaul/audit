@@ -33,14 +33,23 @@ function parseCookies(headers) {
   });
 }
 
+function decodeEntities(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+}
+
 function parseHtmlSeo(html, finalUrl) {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '';
+  const title = titleMatch ? decodeEntities(titleMatch[1].replace(/\s+/g, ' ').trim()) : '';
 
   const getMeta = (attr, val) => {
     const r1 = new RegExp(`<meta[^>]+${attr}=["']${val}["'][^>]+content=["']([^"']*)["']`, 'i');
     const r2 = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+${attr}=["']${val}["']`, 'i');
-    return (html.match(r1)?.[1] || html.match(r2)?.[1] || '').trim();
+    return decodeEntities((html.match(r1)?.[1] || html.match(r2)?.[1] || '').trim());
   };
 
   const description = getMeta('name', 'description');
