@@ -82,7 +82,10 @@
       if (statusBar) statusBar.hidden = false;
       if (exportActions) exportActions.hidden = true;
       if (resultsArea) resultsArea.hidden = false;
-      if (runBtn) runBtn.disabled = true;
+      if (runBtn) {
+        runBtn.disabled = true;
+        runBtn.textContent = 'Memeriksa...';
+      }
       if (statusText) statusText.textContent = `Memeriksa ${targetUrl} (${strategy})...`;
 
       setScore('sc-sec', '…');
@@ -302,7 +305,10 @@
         });
 
       await Promise.allSettled([pAudit, pDeep, pPsi]);
-      if (runBtn) runBtn.disabled = false;
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.textContent = 'Cek →';
+      }
       if (lastAudit && statusText) {
         statusText.textContent = `Selesai — ${lastAudit.finalUrl} (${lastAudit.durationMs}ms)`;
         if (exportActions) exportActions.hidden = false;
@@ -373,13 +379,16 @@
       if (bar) bar.hidden = false;
       if (acts) acts.hidden = true;
       if (resArea) resArea.hidden = true;
-      if (runBtn) runBtn.disabled = true;
+      if (runBtn) {
+        runBtn.disabled = true;
+        runBtn.textContent = 'Mencari...';
+      }
       if (txt) txt.textContent = `Menelusuri sumber publik & merangkum "${query}"...`;
 
       try {
         const res = await fetch(`/api/person?q=${encodeURIComponent(query)}`);
-        const d = await res.json();
-        if (!d.ok) throw new Error(d.error || 'Pencarian gagal');
+        const d = await res.json().catch(() => null);
+        if (!res.ok || !d?.ok) throw new Error(d?.error || `Server error HTTP ${res.status}`);
         lastPerson = d;
 
         const dos = d.dossier || {};
@@ -467,7 +476,10 @@
       } catch (err) {
         if (txt) txt.textContent = `Gagal: ${err.message}`;
       } finally {
-        if (runBtn) runBtn.disabled = false;
+        if (runBtn) {
+          runBtn.disabled = false;
+          runBtn.textContent = 'Cari →';
+        }
       }
     }
 
