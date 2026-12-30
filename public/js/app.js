@@ -70,7 +70,7 @@
       if (exportActions) exportActions.hidden = true;
       if (resultsArea) resultsArea.hidden = false;
       if (runBtn) runBtn.disabled = true;
-      if (statusText) statusText.textContent = `Menjalankan AuditWeb lengkap (Core HTTP/DNS/SEO + RDAP/crt.sh/Observatory/W3C/ASN + PageSpeed ${strategy})...`;
+      if (statusText) statusText.textContent = `Memeriksa ${targetUrl} (${strategy})...`;
 
       setScore('sc-sec', '…');
       setScore('sc-obs', '…');
@@ -105,7 +105,7 @@
 
           const pTitle = document.getElementById('print-title');
           const pMeta = document.getElementById('print-meta');
-          if (pTitle) pTitle.textContent = `Laporan AuditWeb — ${d.finalUrl}`;
+          if (pTitle) pTitle.textContent = `Laporan Web — ${d.finalUrl}`;
           if (pMeta) pMeta.textContent = `${d.checkedAt} · ${d.durationMs}ms`;
 
           // Findings
@@ -304,7 +304,7 @@
       await Promise.allSettled([pAudit, pDeep, pPsi]);
       if (runBtn) runBtn.disabled = false;
       if (lastAudit && statusText) {
-        statusText.textContent = `AuditWeb selesai untuk ${lastAudit.finalUrl} (${lastAudit.durationMs}ms · ${new Date().toLocaleTimeString('id-ID')}).`;
+        statusText.textContent = `Selesai — ${lastAudit.finalUrl} (${lastAudit.durationMs}ms)`;
         if (exportActions) exportActions.hidden = false;
       }
     }
@@ -329,7 +329,7 @@
     document.getElementById('export-json-btn')?.addEventListener('click', () => {
       if (!lastAudit) return;
       downloadFile(
-        `auditweb-${lastAudit.host}.json`,
+        `web-${lastAudit.host}.json`,
         JSON.stringify({ audit: lastAudit, deep: lastDeep, pagespeed: lastPsi }, null, 2),
         'application/json;charset=utf-8'
       );
@@ -338,7 +338,7 @@
     document.getElementById('export-md-btn')?.addEventListener('click', () => {
       if (!lastAudit) return;
       const lines = [
-        `# Laporan AuditWeb (audit.farkhanmaul.id) — ${lastAudit.finalUrl}`,
+        `# Laporan Web (audit.farkhanmaul.id) — ${lastAudit.finalUrl}`,
         `Tanggal: ${lastAudit.checkedAt} · Durasi Core: ${lastAudit.durationMs}ms`,
         '',
         '## Ringkasan Skor',
@@ -355,7 +355,7 @@
         `- DMARC: ${lastAudit.dns.dmarcPresent ? 'Ada' : 'Kosong'}`,
         `- DKIM Selectors: ${lastAudit.dns.dkimSelectorsFound.join(', ') || 'Tidak terdeteksi'}`,
       ];
-      downloadFile(`auditweb-${lastAudit.host}.md`, lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
+      downloadFile(`web-${lastAudit.host}.md`, lines.join('\n') + '\n', 'text/markdown;charset=utf-8');
     });
 
     document.getElementById('print-pdf-btn')?.addEventListener('click', () => window.print());
@@ -390,7 +390,7 @@
       if (acts) acts.hidden = true;
       if (resArea) resArea.hidden = false;
       if (botBtn) botBtn.disabled = true;
-      if (txt) txt.textContent = `Memeriksa robots.txt, simulasi 5 bot WAF, dan inspeksi CORS/API pada ${u}...`;
+      if (txt) txt.textContent = `Memeriksa ${u}...`;
 
       try {
         const res = await fetch(`/api/bot?url=${encodeURIComponent(u)}`);
@@ -446,10 +446,10 @@
             .join('');
         }
 
-        if (txt) txt.textContent = `AuditBot selesai untuk ${d.targetUrl}.`;
+        if (txt) txt.textContent = `Selesai — ${d.targetUrl}`;
         if (acts) acts.hidden = false;
       } catch (err) {
-        if (txt) txt.textContent = `Error AuditBot: ${err.message}`;
+        if (txt) txt.textContent = `Gagal: ${err.message}`;
       } finally {
         if (botBtn) botBtn.disabled = false;
       }
@@ -469,7 +469,7 @@
       if (lastBot) copyShareUrl(e.currentTarget, { url: lastBot.targetUrl });
     });
     document.getElementById('bot-json-btn')?.addEventListener('click', () => {
-      if (lastBot) downloadFile('auditbot-report.json', JSON.stringify(lastBot, null, 2), 'application/json');
+      if (lastBot) downloadFile('bot-report.json', JSON.stringify(lastBot, null, 2), 'application/json');
     });
     const qp = new URLSearchParams(window.location.search);
     if (qp.get('url')) {
@@ -497,7 +497,7 @@
       if (acts) acts.hidden = true;
       if (resArea) resArea.hidden = false;
       if (appsBtn) appsBtn.disabled = true;
-      if (txt) txt.textContent = `Memindai stack teknologi, CVE OSV.dev, PWA, dan eksposur konfigurasi untuk ${u}...`;
+      if (txt) txt.textContent = `Memeriksa ${u}...`;
 
       try {
         const res = await fetch(`/api/apps?url=${encodeURIComponent(u)}`);
@@ -558,10 +558,10 @@
           hList.innerHTML = rows.join('');
         }
 
-        if (txt) txt.textContent = `AuditApps selesai untuk ${d.finalUrl}.`;
+        if (txt) txt.textContent = `Selesai — ${d.finalUrl}`;
         if (acts) acts.hidden = false;
       } catch (err) {
-        if (txt) txt.textContent = `Error AuditApps: ${err.message}`;
+        if (txt) txt.textContent = `Gagal: ${err.message}`;
       } finally {
         if (appsBtn) appsBtn.disabled = false;
       }
@@ -581,7 +581,7 @@
       if (lastApps) copyShareUrl(e.currentTarget, { url: lastApps.finalUrl });
     });
     document.getElementById('apps-json-btn')?.addEventListener('click', () => {
-      if (lastApps) downloadFile(`auditapps-${lastApps.host}.json`, JSON.stringify(lastApps, null, 2), 'application/json');
+      if (lastApps) downloadFile(`apps-${lastApps.host}.json`, JSON.stringify(lastApps, null, 2), 'application/json');
     });
     const qp = new URLSearchParams(window.location.search);
     if (qp.get('url')) {
@@ -623,7 +623,7 @@
       if (acts) acts.hidden = true;
       if (resArea) resArea.hidden = false;
       if (runBtn) runBtn.disabled = true;
-      if (txt) txt.textContent = 'Menjalankan AuditPerson berbasis sumber publik resmi...';
+      if (txt) txt.textContent = 'Memeriksa profil publik...';
 
       try {
         const params = new URLSearchParams();
@@ -695,17 +695,17 @@
           lnkList.innerHTML = rows.join('');
         }
 
-        if (txt) txt.textContent = 'AuditPerson selesai (hanya data publik terverifikasi).';
+        if (txt) txt.textContent = 'Selesai (data publik).';
         if (acts) acts.hidden = false;
       } catch (err) {
-        if (txt) txt.textContent = `Error AuditPerson: ${err.message}`;
+        if (txt) txt.textContent = `Gagal: ${err.message}`;
       } finally {
         if (runBtn) runBtn.disabled = false;
       }
     });
 
     document.getElementById('person-json-btn')?.addEventListener('click', () => {
-      if (lastPerson) downloadFile('auditperson-report.json', JSON.stringify(lastPerson, null, 2), 'application/json');
+      if (lastPerson) downloadFile('person-report.json', JSON.stringify(lastPerson, null, 2), 'application/json');
     });
 
     document.querySelectorAll('[data-person-gh]').forEach((b) => {
