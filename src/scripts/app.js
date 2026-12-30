@@ -415,6 +415,8 @@
     const emptyDesc = document.getElementById('person-empty-desc');
     const matchesBox = document.getElementById('person-matches');
     const dossierWrap = document.getElementById('person-dossier');
+    const noticeBox = document.getElementById('person-notice');
+    const noticeText = document.getElementById('person-notice-text');
     const heroTop = document.getElementById('person-hero-top');
     const photoEl = document.getElementById('person-photo');
     const nameEl = document.getElementById('person-name');
@@ -546,6 +548,12 @@
 
         if (emptyBox) emptyBox.hidden = true;
         if (dossierWrap) dossierWrap.hidden = false;
+
+        if (noticeBox && noticeText) {
+          const modelLabel = d.aiModel || 'AI Ekstraksi';
+          noticeText.innerHTML = `Dirangkum dari sumber publik terbuka oleh model <strong>${esc(modelLabel)}</strong>. Hanya untuk referensi informasi publik, dilarang disalahgunakan untuk doxxing, penipuan, atau pelecehan. <a href="/methodology/">Kebijakan privasi ↗</a>`;
+          noticeBox.hidden = false;
+        }
 
         const displayName = basic.fullName || d.query;
         const pTitle = document.getElementById('person-print-title');

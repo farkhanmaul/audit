@@ -774,6 +774,81 @@ html[data-theme='dark'] .ico-sun { display: block; }
   line-height: 1.5;
 }
 
+/* Red Public-Data & AI-Model Notice + Clean Privacy Doc */
+.notice-red {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--red) 30%, var(--border));
+  border-left: 3px solid var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 0.81rem;
+  line-height: 1.5;
+}
+
+.notice-red-title {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin-bottom: 2px;
+}
+
+.notice-red-text {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.notice-red-text strong {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--red);
+}
+
+.notice-red-text a {
+  color: var(--red);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.doc-panel {
+  max-width: 760px;
+  padding: 24px 26px;
+}
+
+.doc-section + .doc-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.doc-section h2 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.doc-section p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+.doc-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
 /* Family, Works Catalog & Collapsible Sources */
 .sub-block {
   margin-top: 16px;

@@ -4,7 +4,7 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 
 <AuditLayout
   title="Sumber & Privasi — audit.farkhanmaul.id"
-  description="Daftar sumber API, proteksi SSRF, dan batasan privasi di audit.farkhanmaul.id."
+  description="Penjelasan singkat sumber data terbuka, kebijakan privasi tanpa penyimpanan, dan batasan penggunaan audit.farkhanmaul.id."
   canonical="https://audit.farkhanmaul.id/methodology/"
   activeTab="methodology"
 >
@@ -12,34 +12,38 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
     <div class="container">
       <div class="hero-head hero-head-tight">
         <h1>Sumber &amp; Privasi</h1>
-        <p class="hero-sub">Berjalan di Cloudflare Edge, tanpa menyimpan data pengguna.</p>
+        <p class="hero-sub">Ringkas, terbuka, dan tidak menyimpan data pencarian.</p>
       </div>
     </div>
   </section>
 
   <div class="content-band">
     <div class="container">
-      <div class="two-col">
-        <article class="panel">
-          <h2>Sumber API</h2>
-          <ul class="check-list">
-            <li class="check-item"><div><strong>Performa</strong><div class="muted">Google PageSpeed Insights v5 &amp; CrUX</div></div><span class="pill pill-ok">Google</span></li>
-            <li class="check-item"><div><strong>DNS &amp; SSL</strong><div class="muted">Cloudflare DoH, rdap.org, CertSpotter, crt.sh, SSL Labs</div></div><span class="pill pill-ok">Publik</span></li>
-            <li class="check-item"><div><strong>Keamanan</strong><div class="muted">Mozilla Observatory v2, URLhaus, Google Safe Browsing, VirusTotal</div></div><span class="pill pill-ok">Standar</span></li>
-            <li class="check-item"><div><strong>Jaringan &amp; Riset Publik</strong><div class="muted">IPinfo Lite, RIPEstat, Shodan InternetDB, Wikipedia, Wikidata, OpenLibrary, OpenAlex, Tavily</div></div><span class="pill pill-ok">Terbuka</span></li>
+      <article class="panel doc-panel">
+        <section class="doc-section">
+          <h2>1. Sumber Data Publik</h2>
+          <p>Seluruh hasil di situs ini dirangkum secara otomatis hanya dari informasi yang sudah tersedia untuk umum di internet:</p>
+          <ul class="doc-list">
+            <li><strong>Menu Web</strong> — memeriksa metadata publik domain (performa, DNS, SSL, keamanan header, dan reputasi tautan).</li>
+            <li><strong>Menu Person</strong> — merangkum halaman terbuka seperti ensiklopedia daring, katalog buku, indeks publikasi ilmiah, dan berita media, lalu disusun oleh model AI.</li>
           </ul>
-        </article>
+        </section>
 
-        <article class="panel">
-          <h2>Privasi &amp; Keamanan</h2>
-          <ul class="check-list">
-            <li class="check-item"><div><strong>Blokir SSRF</strong><div class="muted">IP privat, localhost, cloud metadata, dan redirect internal ditolak.</div></div><span class="pill pill-ok">Aktif</span></li>
-            <li class="check-item"><div><strong>Tanpa Database</strong><div class="muted">Hasil tidak disimpan permanen, hanya cache edge sementara.</div></div><span class="pill pill-ok">Stateless</span></li>
-            <li class="check-item"><div><strong>Hanya Data Publik</strong><div class="muted">Menu Person hanya merangkum halaman terbuka dengan sitasi sumber asli.</div></div><span class="pill pill-ok">Etis</span></li>
-            <li class="check-item"><div><strong>Isolasi API Key</strong><div class="muted">Seluruh key terisolasi di Cloudflare Secrets dan tidak pernah dikirim ke prompt AI.</div></div><span class="pill pill-ok">Aman</span></li>
-          </ul>
-        </article>
-      </div>
+        <section class="doc-section">
+          <h2>2. Tanpa Penyimpanan &amp; Pelacakan</h2>
+          <p>Situs ini tidak memerlukan akun, tidak memakai database pengguna, tidak menyimpan riwayat pencarian, dan tidak memasang cookie pelacak atau iklan.</p>
+        </section>
+
+        <section class="doc-section">
+          <h2>3. Batasan Penggunaan</h2>
+          <p>Informasi yang tampil bersifat rujukan awal dan bergantung pada sumber aslinya. Dilarang digunakan untuk penyalahgunaan data pribadi, doxxing, pencemaran nama baik, atau keputusan hukum tanpa verifikasi langsung ke sumber resmi.</p>
+        </section>
+
+        <section class="doc-section">
+          <h2>4. Koreksi &amp; Kontak</h2>
+          <p>Karena situs ini tidak menyimpan salinan data pribadi, perubahan informasi mengikuti sumber publik asalnya (misalnya ensiklopedia atau media terkait). Untuk pertanyaan teknis mengenai layanan ini, hubungi melalui <a class="kv-link" href="https://farkhanmaul.id" target="_blank" rel="noopener noreferrer">farkhanmaul.id ↗</a>.</p>
+        </section>
+      </article>
     </div>
   </div>
 </AuditLayout>
