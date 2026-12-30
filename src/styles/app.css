@@ -776,6 +776,10 @@ html[data-theme='dark'] .ico-sun { display: block; }
   gap: 10px;
 }
 
+#person-matches:not(:empty) {
+  margin-top: 14px;
+}
+
 .entity-item {
   padding: 12px 14px;
   border-radius: var(--radius-sm);

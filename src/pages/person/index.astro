@@ -75,10 +75,11 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
           <span class="mono muted" id="person-print-meta"></span>
         </div>
 
-        <!-- EMPTY / NOT FOUND STATE (clean 1-card factual message, zero essay) -->
+        <!-- EMPTY / NOT FOUND STATE (clean 1-card factual message + optional similar entities) -->
         <article class="panel" id="person-empty" hidden>
           <h2 id="person-empty-title">Data publik tidak ditemukan</h2>
           <p class="muted" id="person-empty-desc">Tidak ada sumber terbuka yang cocok dengan nama tersebut.</p>
+          <div class="entity-list" id="person-matches"></div>
         </article>
 
         <!-- FOUND PROFILE DOSSIER -->

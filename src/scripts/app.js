@@ -413,6 +413,7 @@
     const emptyBox = document.getElementById('person-empty');
     const emptyTitle = document.getElementById('person-empty-title');
     const emptyDesc = document.getElementById('person-empty-desc');
+    const matchesBox = document.getElementById('person-matches');
     const dossierWrap = document.getElementById('person-dossier');
     const sectionsWrap = document.getElementById('person-sections');
     const scopeBar = document.getElementById('person-scope');
@@ -517,9 +518,25 @@
         if (!r.found) {
           if (dossierWrap) dossierWrap.hidden = true;
           if (emptyBox) emptyBox.hidden = false;
+          const matches = Array.isArray(r.possibleMatches) ? r.possibleMatches : [];
           if (emptyTitle) emptyTitle.textContent = `Data publik "${d.query}" tidak ditemukan`;
-          if (emptyDesc) emptyDesc.textContent = 'Tidak ada sumber terbuka yang merujuk langsung ke subjek tersebut. Coba tambahkan kata kunci seperti instansi, kota, atau username.';
-          if (txt) txt.textContent = `Selesai — tidak ditemukan kecocokan publik (${(d.durationMs / 1000).toFixed(1)}s)`;
+          if (emptyDesc) {
+            emptyDesc.textContent = matches.length
+              ? 'Tidak ada kecocokan tepat. Entitas dengan nama mirip yang terindeks:'
+              : 'Tidak ada sumber terbuka yang merujuk langsung ke subjek tersebut. Tambahkan kota, sekolah, instansi, atau username untuk mempersempit.';
+          }
+          if (matchesBox) {
+            matchesBox.innerHTML = matches
+              .slice(0, 4)
+              .map((m) => {
+                const u = safeHref(m.sourceUrl);
+                return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(m.name || '')}</span></div>${
+                  m.context ? `<p class="tl-desc">${esc(m.context)}</p>` : ''
+                }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
+              })
+              .join('');
+          }
+          if (txt) txt.textContent = `Selesai — tidak ada kecocokan tepat (${(d.durationMs / 1000).toFixed(1)}s)`;
           if (acts) acts.hidden = true;
           return;
         }
@@ -599,6 +616,8 @@
           { label: 'Email Publik', val: contacts.email, cite: contacts.sourceUrl },
           { label: 'Telepon Publik', val: contacts.phone, cite: contacts.sourceUrl },
           { label: 'Website', val: contacts.website, href: contacts.website },
+          { label: 'Arsip Web (Wayback)', val: d.wayback?.firstDate ? `Terarsip sejak ${d.wayback.firstDate}` : null, href: d.wayback?.archiveUrl },
+          { label: 'Kemunculan Pertama', val: basic.firstSeenYear || d.wayback?.firstYear || null },
         ].filter((e) => e.val && String(e.val).trim());
 
         if (kvEntries.length) {
@@ -682,7 +701,67 @@
           cards.push(`<article class="panel"><div class="panel-head"><h3>Organisasi, Bisnis &amp; Publikasi</h3></div><div class="entity-list">${items.join('')}</div></article>`);
         }
 
-        // 5. Digital Footprint
+        // 5. Dokumen Publik & Pengumuman (PDF, Scribd, Lomba, Seleksi, Wisuda, SK)
+        const docs = Array.isArray(r.documents) ? r.documents : [];
+        if (docs.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Dokumen &amp; Pengumuman Publik</h3></div><div class="entity-list">${docs
+              .map((doc) => {
+                const u = safeHref(doc.sourceUrl);
+                return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(doc.title || 'Dokumen')}</span><span class="pill pill-info">${esc([doc.type, doc.year].filter(Boolean).join(' · ') || 'Dokumen')}</span></div>${
+                  doc.detail ? `<p class="tl-desc">${esc(doc.detail)}</p>` : ''
+                }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka dokumen ↗</a>` : ''}</div>`;
+              })
+              .join('')}</div></article>`
+          );
+        }
+
+        // 6. Jejak Pasif, Forum, Blog Lama & Acara
+        const passive = Array.isArray(r.passiveFootprint) ? r.passiveFootprint : [];
+        if (passive.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Jejak Pasif, Forum &amp; Arsip</h3></div><div class="entity-list">${passive
+              .map((pf) => {
+                const u = safeHref(pf.sourceUrl);
+                return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(pf.channel || 'Jejak Publik')}</span><span class="tl-period">${esc(pf.date || '')}</span></div>${
+                  pf.detail ? `<p class="tl-desc">${esc(pf.detail)}</p>` : ''
+                }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
+              })
+              .join('')}</div></article>`
+          );
+        }
+
+        // 7. Akademik, Riset, Paten & HKI
+        const acad = Array.isArray(r.academicAndIp) ? r.academicAndIp : [];
+        if (acad.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Akademik, Riset &amp; HKI</h3></div><div class="entity-list">${acad
+              .map((a) => {
+                const u = safeHref(a.sourceUrl);
+                return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(a.title || '')}</span><span class="pill pill-info">${esc(a.type || 'Riset')}</span></div>${
+                  a.detail ? `<p class="tl-desc">${esc(a.detail)}</p>` : ''
+                }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
+              })
+              .join('')}</div></article>`
+          );
+        }
+
+        // 8. Relasi & Pengadaan Publik
+        const rels = Array.isArray(r.relationsAndProcurement) ? r.relationsAndProcurement : [];
+        if (rels.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Relasi &amp; Pengadaan Publik</h3></div><div class="entity-list">${rels
+              .map((x) => {
+                const u = safeHref(x.sourceUrl);
+                return `<div class="entity-item"><div class="tl-top"><span class="tl-title">${esc(x.entity || '')}</span><span class="pill pill-info">${esc(x.type || 'Relasi')}</span></div>${
+                  x.detail ? `<p class="tl-desc">${esc(x.detail)}</p>` : ''
+                }${u ? `<a class="src-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Sumber ↗</a>` : ''}</div>`;
+              })
+              .join('')}</div></article>`
+          );
+        }
+
+        // 9. Digital Footprint
         if (profiles.length) {
           cards.push(
             `<article class="panel"><div class="panel-head"><h3>Digital Footprint</h3></div><div class="platform-grid">${profiles
@@ -694,7 +773,17 @@
           );
         }
 
-        // 6. Catatan Publik / Regulasi (ONLY if actually found!)
+        // 10. Kronologi Digital
+        const tl = Array.isArray(r.timeline) ? r.timeline : [];
+        if (tl.length) {
+          cards.push(
+            `<article class="panel"><div class="panel-head"><h3>Kronologi Digital</h3></div><div class="timeline">${tl
+              .map((t) => `<div class="tl-item"><div class="tl-top"><span class="tl-title">${esc(t.event || '')}</span><span class="tl-period">${esc(t.year || '')}</span></div></div>`)
+              .join('')}</div></article>`
+          );
+        }
+
+        // 11. Catatan Publik / Regulasi (ONLY if actually found!)
         const pubRecs = Array.isArray(r.publicRecords) ? r.publicRecords : [];
         if (pubRecs.length) {
           cards.push(
