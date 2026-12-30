@@ -73,57 +73,36 @@ function scoreSourceCredibility(url) {
   return 'umum';
 }
 
-async function githubEnrich(handle, cleanQuery, env) {
+async function githubFindUser(handle, cleanQuery, env) {
   const hdrs = { 'User-Agent': 'audit.farkhanmaul.id/3.0', Accept: 'application/vnd.github+json' };
   if (env.GITHUB_TOKEN) hdrs.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
-
-  let user = null;
   try {
     if (handle) {
       const r = await fetch(`https://api.github.com/users/${encodeURIComponent(handle)}`, {
         headers: hdrs,
         signal: AbortSignal.timeout(5000),
       });
-      if (r.ok) user = await r.json();
+      if (r.ok) return await r.json();
     }
-    if (!user) {
-      const sr = await fetch(`https://api.github.com/search/users?q=${encodeURIComponent(cleanQuery)}&per_page=2`, {
-        headers: hdrs,
-        signal: AbortSignal.timeout(5000),
-      });
-      if (sr.ok) {
-        const sd = await sr.json();
-        const top = sd.items?.[0];
-        if (top?.login) {
-          const ur = await fetch(`https://api.github.com/users/${encodeURIComponent(top.login)}`, {
-            headers: hdrs,
-            signal: AbortSignal.timeout(5000),
-          });
-          if (ur.ok) user = await ur.json();
-        }
-      }
-    }
+    const sr = await fetch(`https://api.github.com/search/users?q=${encodeURIComponent(cleanQuery)}&per_page=2`, {
+      headers: hdrs,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!sr.ok) return null;
+    const sd = await sr.json();
+    const top = sd.items?.[0];
+    if (!top?.login) return null;
+    const ur = await fetch(`https://api.github.com/users/${encodeURIComponent(top.login)}`, {
+      headers: hdrs,
+      signal: AbortSignal.timeout(5000),
+    });
+    return ur.ok ? await ur.json() : null;
   } catch {
     return null;
   }
+}
 
-  if (!user?.login) return null;
-
-  const [repos, readmeText] = await Promise.all([
-    fetch(`https://api.github.com/users/${encodeURIComponent(user.login)}/repos?sort=updated&per_page=10`, {
-      headers: hdrs,
-      signal: AbortSignal.timeout(4500),
-    })
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => []),
-    fetch(`https://raw.githubusercontent.com/${encodeURIComponent(user.login)}/${encodeURIComponent(user.login)}/main/README.md`, {
-      headers: { 'User-Agent': 'audit.farkhanmaul.id/3.0' },
-      signal: AbortSignal.timeout(4000),
-    })
-      .then((r) => (r.ok ? r.text() : ''))
-      .catch(() => ''),
-  ]);
-
+function buildGithubEvidence(user, repos, readmeText) {
   const ownRepos = Array.isArray(repos) ? repos.filter((r) => !r.fork) : [];
   const langs = [...new Set(ownRepos.map((r) => r.language).filter(Boolean))].slice(0, 10);
   const topProjects = ownRepos
@@ -131,12 +110,12 @@ async function githubEnrich(handle, cleanQuery, env) {
     .map((r) => `${r.name}${r.description ? ` (${r.description.slice(0, 70)})` : ''}`)
     .join('; ');
 
-  const cleanReadme = readmeText
+  const cleanReadme = String(readmeText || '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 1200);
+    .slice(0, 1400);
 
   const parts = [
     user.name ? `Nama: ${user.name}` : null,
@@ -154,16 +133,11 @@ async function githubEnrich(handle, cleanQuery, env) {
   ].filter(Boolean);
 
   return {
-    avatarUrl: user.avatar_url || null,
-    blogUrl: user.blog || null,
-    login: user.login,
-    evidence: {
-      source: 'github',
-      credibility: 'tinggi',
-      title: `GitHub — ${user.name || user.login} (@${user.login})`,
-      url: user.html_url,
-      snippet: parts.join(' | ').slice(0, 1800),
-    },
+    source: 'github',
+    credibility: 'tinggi',
+    title: `GitHub — ${user.name || user.login} (@${user.login})`,
+    url: user.html_url,
+    snippet: parts.join(' | ').slice(0, 2200),
   };
 }
 
@@ -565,28 +539,48 @@ export async function onRequestGet(context) {
     );
   }
 
-  const cacheKey = `https://auditweb-cache.local/v7/person-dossier?q=${encodeURIComponent(plan.clean.toLowerCase())}`;
+  const cacheKey = `https://auditweb-cache.local/v8/person-dossier?q=${encodeURIComponent(plan.clean.toLowerCase())}`;
   return withEdgeCache(context, cacheKey, 900, async () => {
     const t0 = Date.now();
 
-    // Wave 1: 4 multi-angle web searches + GitHub API (5 concurrent connections)
-    const [r1, r2, r3, r4, ghData] = await Promise.all([
+    // Wave 1 (strict <=4 concurrent connections): 3 Tavily multi-angle searches + GitHub user lookup
+    const [r1, r2, r3, ghUser] = await Promise.all([
       tavilySearch(plan.queries[0], context.env, 5),
       tavilySearch(plan.queries[1], context.env, 4),
       tavilySearch(plan.queries[2], context.env, 4),
-      tavilySearch(plan.queries[3], context.env, 4),
-      githubEnrich(plan.cleanHandle, plan.clean, context.env),
+      githubFindUser(plan.cleanHandle, plan.clean, context.env),
     ]);
 
-    // Wave 2: Enrich discovered personal website + Knowledge Graph
-    const [siteEv, kgEv] = await Promise.all([
-      fetchPersonalSiteEvidence(ghData?.blogUrl || null),
+    // Wave 2 (strict <=4 concurrent connections): GitHub repos + README + personal site + Knowledge Graph
+    const ghHdrs = { 'User-Agent': 'audit.farkhanmaul.id/3.0', Accept: 'application/vnd.github+json' };
+    if (context.env.GITHUB_TOKEN) ghHdrs.Authorization = `Bearer ${context.env.GITHUB_TOKEN}`;
+
+    const [ghRepos, ghReadme, siteEv, kgEv] = await Promise.all([
+      ghUser?.login
+        ? fetch(`https://api.github.com/users/${encodeURIComponent(ghUser.login)}/repos?sort=updated&per_page=10`, {
+            headers: ghHdrs,
+            signal: AbortSignal.timeout(4500),
+          })
+            .then((r) => (r.ok ? r.json() : []))
+            .catch(() => [])
+        : Promise.resolve([]),
+      ghUser?.login
+        ? fetch(`https://raw.githubusercontent.com/${encodeURIComponent(ghUser.login)}/${encodeURIComponent(ghUser.login)}/main/README.md`, {
+            headers: { 'User-Agent': 'audit.farkhanmaul.id/3.0' },
+            signal: AbortSignal.timeout(4000),
+          })
+            .then((r) => (r.ok ? r.text() : ''))
+            .catch(() => '')
+        : Promise.resolve(''),
+      fetchPersonalSiteEvidence(ghUser?.blog || null),
       kgLookup(plan.clean, context.env),
     ]);
 
+    const ghEvidence = ghUser ? buildGithubEvidence(ghUser, ghRepos, ghReadme) : null;
+
     const seenUrls = new Set();
     const sources = [];
-    for (const item of [ghData?.evidence, siteEv, kgEv, ...r1, ...r2, ...r3, ...r4]) {
+    for (const item of [ghEvidence, siteEv, kgEv, ...r1, ...r2, ...r3]) {
       if (!item || !item.url || seenUrls.has(item.url)) continue;
       seenUrls.add(item.url);
       sources.push(item);
@@ -619,7 +613,7 @@ export async function onRequestGet(context) {
       businessAndEntities: [],
       skills: { programming: [], technical: [], tools: [], soft: [], specializations: [], certifications: [], projects: [] },
       digitalFootprint: {
-        usernames: ghData?.login ? [ghData.login] : [],
+        usernames: ghUser?.login ? [ghUser.login] : [],
         crossPlatformConsistency: 'Belum dapat dinilai',
         platforms: sources.slice(0, 6).map((s) => ({ platform: s.source, label: s.title, url: s.url })),
       },
@@ -656,7 +650,7 @@ export async function onRequestGet(context) {
       aiSynthesized: ai.ok,
       fallbackUsed: ai.fallbackUsed,
       attemptedModels: ai.attemptedModels,
-      avatarUrl: ghData?.avatarUrl || null,
+      avatarUrl: ghUser?.avatar_url || null,
       profile,
       metadata,
       sources: sources.map((s, i) => ({
