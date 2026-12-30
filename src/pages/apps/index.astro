@@ -3,73 +3,103 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 ---
 
 <AuditLayout
-  title="AuditApps — Tech Fingerprinting, CVE OSV.dev & PWA Audit | audit.farkhanmaul.id"
-  description="Deteksi stack teknologi website, versi library JS & kerentanan CVE lewat OSV.dev, kesiapan PWA/manifest, serta cek eksposur .env, .git, dan source map."
+  title="AuditApps — Tech Stack, CVE OSV.dev & PWA | audit.farkhanmaul.id"
+  description="Deteksi stack teknologi website, versi library JS & CVE lewat OSV.dev, kesiapan PWA, serta cek eksposur file sensitif."
   canonical="https://audit.farkhanmaul.id/apps/"
   activeTab="apps"
 >
-  <section class="hero no-print">
-    <div class="hero-kicker">
-      <span class="mono">audit.farkhanmaul.id/apps</span>
-      <span class="pill pill-ok">Live</span>
-    </div>
-    <h1>AuditApps — Tech Stack, CVE Library &amp; Kesiapan PWA</h1>
-    <p class="hero-sub">
-      Identifikasi framework, CDN, dan analitik yang dipakai aplikasi web, periksa <strong>kerentanan CVE</strong> pada library JS
-      lewat <strong>OSV.dev</strong>, validasi <strong>PWA Manifest &amp; Service Worker</strong>, serta deteksi eksposur file sensitif.
-    </p>
+  <section class="hero-band no-print">
+    <div class="container">
+      <div class="hero-head">
+        <h1>Cek Tech Stack, CVE &amp; Kesiapan PWA</h1>
+        <p class="hero-sub">
+          Kenali framework dan CDN yang dipakai, periksa kerentanan library JS lewat OSV.dev, serta cek celah file publik.
+        </p>
+      </div>
 
-    <form class="audit-form" id="apps-form">
-      <label class="sr-only" for="apps-url">URL aplikasi web target</label>
-      <input
-        type="text"
-        id="apps-url"
-        class="url-input"
-        placeholder="contoh: https://cpns.farkhanmaul.id atau https://farkhanmaul.id"
-        value="https://cpns.farkhanmaul.id"
-        required
-      />
-      <button type="submit" class="btn btn-primary" id="apps-run-btn">Jalankan AuditApps →</button>
-    </form>
+      <div class="scan-box">
+        <form class="audit-form" id="apps-form">
+          <label class="sr-only" for="apps-url">URL aplikasi web target</label>
+          <input
+            type="text"
+            id="apps-url"
+            class="url-input"
+            placeholder="Masukkan URL aplikasi, misal: cpns.farkhanmaul.id"
+            value="https://cpns.farkhanmaul.id"
+            required
+          />
+          <button type="submit" class="btn btn-primary" id="apps-run-btn">Jalankan AuditApps →</button>
+        </form>
 
-    <div class="preset-row">
-      <span>Coba cepat:</span>
-      <button type="button" class="chip" data-apps-preset="https://cpns.farkhanmaul.id">cpns.farkhanmaul.id</button>
-      <button type="button" class="chip" data-apps-preset="https://farkhanmaul.id">farkhanmaul.id</button>
-      <button type="button" class="chip" data-apps-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
-      <button type="button" class="chip" data-apps-preset="https://data.farkhanmaul.id">data.farkhanmaul.id</button>
+        <div class="preset-row">
+          <span>Coba cepat:</span>
+          <button type="button" class="chip" data-apps-preset="https://cpns.farkhanmaul.id">cpns.farkhanmaul.id</button>
+          <button type="button" class="chip" data-apps-preset="https://farkhanmaul.id">farkhanmaul.id</button>
+          <button type="button" class="chip" data-apps-preset="https://movie.farkhanmaul.id">movie.farkhanmaul.id</button>
+          <button type="button" class="chip" data-apps-preset="https://data.farkhanmaul.id">data.farkhanmaul.id</button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <div class="status-bar" id="apps-status-bar" hidden>
-    <span id="apps-status-text">Memeriksa...</span>
-    <div class="action-row no-print" id="apps-actions" hidden>
-      <button type="button" class="btn" id="apps-copy-btn">Salin Link</button>
-      <button type="button" class="btn" id="apps-json-btn">Unduh JSON</button>
+  <div class="content-band">
+    <div class="container">
+      <div class="status-bar" id="apps-status-bar" hidden>
+        <span id="apps-status-text">Memeriksa...</span>
+        <div class="action-row no-print" id="apps-actions" hidden>
+          <button type="button" class="btn" id="apps-copy-btn">Salin Link</button>
+          <button type="button" class="btn" id="apps-json-btn">Unduh JSON</button>
+        </div>
+      </div>
+
+      <section class="results-area" id="apps-results" hidden>
+        <div class="two-col">
+          <article class="panel">
+            <h2>Technology Fingerprinting <span class="mono muted" id="apps-tech-meta"></span></h2>
+            <ul class="check-list" id="apps-tech-list"></ul>
+          </article>
+          <article class="panel">
+            <h2>PWA Readiness &amp; Manifest</h2>
+            <ul class="check-list" id="apps-pwa-list"></ul>
+          </article>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h2>Library JS &amp; CVE (OSV.dev)</h2>
+            <ul class="check-list" id="apps-lib-list"></ul>
+          </article>
+          <article class="panel">
+            <h2>Kebersihan &amp; Eksposur Konfigurasi Publik</h2>
+            <ul class="check-list" id="apps-hyg-list"></ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block no-print" aria-label="Cakupan pemeriksaan AuditApps">
+        <div class="strip-head">
+          <h2>Yang Diperiksa di AuditApps</h2>
+          <span class="mono muted">Stack · OSV.dev · PWA</span>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <strong>Deteksi Stack &amp; CDN</strong>
+            <p>Identifikasi framework (Astro, Next.js, Laravel, WordPress), CDN, analitik, dan gateway pembayaran.</p>
+          </article>
+          <article class="feature-card">
+            <strong>Cek CVE via OSV.dev</strong>
+            <p>Ekstrak versi library JS yang dimuat halaman dan cocokkan langsung ke database kerentanan OSV.dev.</p>
+          </article>
+          <article class="feature-card">
+            <strong>Validasi PWA</strong>
+            <p>Periksa HTTPS, kelengkapan Web App Manifest, jumlah ikon, theme-color, dan pendaftaran Service Worker.</p>
+          </article>
+          <article class="feature-card">
+            <strong>Cek File Sensitif</strong>
+            <p>Pastikan /.env, /.git/config, dan source map .js.map tidak terekspos ke publik serta cek security.txt.</p>
+          </article>
+        </div>
+      </section>
     </div>
   </div>
-
-  <section class="results-area" id="apps-results" hidden>
-    <div class="two-col">
-      <article class="panel">
-        <h2>Technology Fingerprinting <span class="mono muted" id="apps-tech-meta"></span></h2>
-        <ul class="check-list" id="apps-tech-list"></ul>
-      </article>
-      <article class="panel">
-        <h2>PWA Readiness &amp; Manifest</h2>
-        <ul class="check-list" id="apps-pwa-list"></ul>
-      </article>
-    </div>
-
-    <div class="two-col">
-      <article class="panel">
-        <h2>Library JS &amp; CVE (OSV.dev)</h2>
-        <ul class="check-list" id="apps-lib-list"></ul>
-      </article>
-      <article class="panel">
-        <h2>Kebersihan &amp; Eksposur Konfigurasi Publik</h2>
-        <ul class="check-list" id="apps-hyg-list"></ul>
-      </article>
-    </div>
-  </section>
 </AuditLayout>
