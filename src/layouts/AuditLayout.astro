@@ -5,7 +5,7 @@ interface Props {
   title: string;
   description: string;
   canonical: string;
-  activeTab: 'web' | 'bot' | 'apps' | 'person' | 'none';
+  activeTab: 'web' | 'bot' | 'apps' | 'person' | 'methodology' | 'none';
   noindex?: boolean;
   schema?: Record<string, unknown>;
 }
@@ -38,7 +38,7 @@ const tabs = [
     {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />}
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar no-print">
       <div class="container topbar-inner">
         <a class="brand" href="/">
           <img src="/favicon.svg" alt="" width="24" height="24" />
@@ -55,13 +55,13 @@ const tabs = [
                 aria-current={activeTab === t.id ? 'page' : undefined}
               >
                 {t.label}
-                {t.id !== 'web' && <span class="tab-dot" aria-hidden="true" />}
               </a>
             ))
           }
         </nav>
 
         <div class="topbar-actions">
+          <a class="btn btn-quiet" href="/methodology/">Metodologi</a>
           <a class="btn btn-quiet" href="https://status.farkhanmaul.id" target="_blank" rel="noopener noreferrer">
             Status ↗
           </a>
@@ -78,7 +78,7 @@ const tabs = [
       <slot />
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer no-print">
       <div class="container footer-row">
         <span><strong>Audit Suite</strong> · Dikembangkan oleh <a href="https://farkhanmaul.id">M. Farkhan Maulana</a></span>
         <div class="footer-links">
@@ -86,6 +86,7 @@ const tabs = [
           <a href="/bot/">Bot</a>
           <a href="/apps/">Apps</a>
           <a href="/person/">Person</a>
+          <a href="/methodology/">Metodologi &amp; Privasi</a>
           <a href="https://data.farkhanmaul.id">Data</a>
           <a href="https://movie.farkhanmaul.id">Movie</a>
           <a href="https://github.com/farkhanmaul/pantauweb" target="_blank" rel="noopener noreferrer">GitHub</a>
