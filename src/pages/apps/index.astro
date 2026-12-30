@@ -1,0 +1,45 @@
+---
+import AuditLayout from '../../layouts/AuditLayout.astro';
+---
+
+<AuditLayout
+  title="AuditApps — Audit Aplikasi, API & Stack | audit.farkhanmaul.id"
+  description="Modul audit eksposur layanan, konfigurasi header keamanan API, CORS, dan postur aplikasi web/mobile."
+  canonical="https://audit.farkhanmaul.id/apps/"
+  activeTab="apps"
+  noindex={true}
+>
+  <section class="hero">
+    <div class="hero-kicker">
+      <span class="mono">audit.farkhanmaul.id/apps</span>
+      <span class="pill pill-soon">Dalam Pengembangan</span>
+    </div>
+    <h1>AuditApps — Audit Aplikasi &amp; Kontrak API</h1>
+    <p class="hero-sub">
+      Modul untuk menilai postur keamanan dan keandalan aplikasi produksi: mulai dari konfigurasi CORS, header API, hingga eksposur path sensitif.
+    </p>
+    <div class="topbar-actions">
+      <a class="btn btn-primary" href="/web/">← Gunakan AuditWeb Sekarang</a>
+      <a class="btn" href="https://farkhanmaul.id/work/" target="_blank" rel="noopener noreferrer">Request Fitur ↗</a>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <article class="panel">
+      <h2>Cakupan Pemeriksaan</h2>
+      <ul class="check-list">
+        <li class="check-item"><span>Audit kebijakan CORS, preflight, dan cache header API</span><span class="pill pill-soon">Planned</span></li>
+        <li class="check-item"><span>Deteksi kebocoran header versi server &amp; stack fingerprint</span><span class="pill pill-soon">Planned</span></li>
+        <li class="check-item"><span>Verifikasi manifest PWA, Service Worker, &amp; offline readiness</span><span class="pill pill-soon">Planned</span></li>
+        <li class="check-item"><span>Skema OpenAPI &amp; konsistensi kontrak response JSON</span><span class="pill pill-soon">Planned</span></li>
+      </ul>
+    </article>
+    <article class="panel">
+      <h2>Sementara Ini</h2>
+      <p class="muted">
+        Gunakan modul <strong>AuditWeb</strong> untuk memeriksa HTTP Security Headers, Google Lighthouse, dan konfigurasi DNS domain aplikasimu.
+      </p>
+      <p><a class="btn" href="/web/">Buka AuditWeb →</a></p>
+    </article>
+  </div>
+</AuditLayout>

@@ -1,0 +1,24 @@
+---
+import AuditLayout from '../../layouts/AuditLayout.astro';
+import WebAuditView from '../../components/WebAuditView.astro';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AuditWeb — Pemeriksaan Performa, Keamanan & SEO Website',
+  url: 'https://audit.farkhanmaul.id/web/',
+  applicationCategory: 'DeveloperApplication',
+  inLanguage: 'id',
+  author: { '@type': 'Person', name: 'M. Farkhan Maulana', url: 'https://farkhanmaul.id/' },
+};
+---
+
+<AuditLayout
+  title="AuditWeb — Audit Live Performa, Keamanan & SEO | audit.farkhanmaul.id"
+  description="Uji langsung Google PageSpeed & Core Web Vitals, HTTP Security Headers, DNSSEC/SPF/DMARC, dan SEO teknis untuk domain publik."
+  canonical="https://audit.farkhanmaul.id/web/"
+  activeTab="web"
+  schema={schema}
+>
+  <WebAuditView />
+</AuditLayout>

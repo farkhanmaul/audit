@@ -1,21 +1,17 @@
 ---
-import '../styles/app.css';
+import AuditLayout from '../layouts/AuditLayout.astro';
 ---
-<!doctype html>
-<html lang="id" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,follow" />
-    <title>404 — Halaman Tidak Ditemukan | PantauWeb</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  </head>
-  <body>
-    <main class="container">
-      <div class="panel">
-        <h1>404 — Halaman Tidak Ditemukan</h1>
-        <p><a class="btn btn-primary" href="/">← Kembali ke PantauWeb</a></p>
-      </div>
-    </main>
-  </body>
-</html>
+
+<AuditLayout
+  title="404 — Halaman Tidak Ditemukan | Audit Suite"
+  description="Halaman tidak ditemukan di audit.farkhanmaul.id."
+  canonical="https://audit.farkhanmaul.id/404"
+  activeTab="none"
+  noindex={true}
+>
+  <div class="panel">
+    <h1>404 — Halaman Tidak Ditemukan</h1>
+    <p class="muted">Modul atau halaman yang kamu cari tidak tersedia di audit.farkhanmaul.id.</p>
+    <p><a class="btn btn-primary" href="/">← Kembali ke AuditWeb</a></p>
+  </div>
+</AuditLayout>
