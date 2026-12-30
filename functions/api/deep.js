@@ -363,7 +363,7 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: check.error }, { status: 400 });
   }
 
-  const cacheKey = `https://auditweb-cache.local/v3/deep?url=${encodeURIComponent(check.url)}`;
+  const cacheKey = `https://auditweb-cache.local/v4/deep?url=${encodeURIComponent(check.url)}`;
   return withEdgeCache(context, cacheKey, 1800, async () => {
     const dnsGuard = await assertPublicDns(check.host);
     if (!dnsGuard.ok) {
@@ -371,11 +371,15 @@ export async function onRequestGet(context) {
     }
     const primaryIp = dnsGuard.ips[0] || null;
 
-    const [rdap, ct, observatory, w3c, network, reputation, crux, ssllabs] = await Promise.all([
+    // Respect Cloudflare Workers 6-simultaneous-outbound-connections limit via 2 waves
+    const [rdap, ct, observatory, w3c] = await Promise.all([
       fetchRdap(check.apex),
       fetchCrtSh(check.apex),
       fetchMozillaObservatory(check.host),
       fetchW3cValidator(check.url),
+    ]);
+
+    const [network, reputation, crux, ssllabs] = await Promise.all([
       fetchNetworkIntel(primaryIp, context.env),
       fetchReputation(check.host, check.url, context.env),
       fetchCrux(check.origin, context.env),
