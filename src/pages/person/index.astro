@@ -4,15 +4,15 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 
 <AuditLayout
   title="Person — audit.farkhanmaul.id"
-  description="Pencarian fakta profil publik terbuka (OSINT) berbasis web search dan ekstraksi AI."
+  description="Penelusuran profil publik terbuka berbasis ensiklopedia, katalog karya, berita, dan ekstraksi AI."
   canonical="https://audit.farkhanmaul.id/person/"
   activeTab="person"
 >
   <section class="hero-band no-print">
     <div class="container">
       <div class="hero-head">
-        <h1>Cek Profil Publik</h1>
-        <p class="hero-sub">Masukkan nama, username, profesi, atau instansi.</p>
+        <h1>Profil Publik</h1>
+        <p class="hero-sub">Masukkan nama lengkap, nama panggilan, profesi, atau instansi.</p>
       </div>
 
       <div class="scan-box">
@@ -22,7 +22,7 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
             type="text"
             id="person-q"
             class="url-input"
-            placeholder="misal: farkhanmaul developer"
+            placeholder="misal: Emha Ainun Nadjib atau Rocky Gerung"
             required
           />
           <button type="submit" class="btn btn-primary" id="person-run-btn">Cari →</button>
@@ -30,8 +30,10 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 
         <div class="preset-row">
           <span>Contoh:</span>
-          <button type="button" class="chip" data-person-q="farkhanmaul developer">farkhanmaul developer</button>
-          <button type="button" class="chip" data-person-q="M. Farkhan Maulana software engineer">M. Farkhan Maulana</button>
+          <button type="button" class="chip" data-person-q="Emha Ainun Nadjib">Emha Ainun Nadjib</button>
+          <button type="button" class="chip" data-person-q="Pandji Pragiwaksono">Pandji Pragiwaksono</button>
+          <button type="button" class="chip" data-person-q="Rocky Gerung">Rocky Gerung</button>
+          <button type="button" class="chip" data-person-q="Timothy Ronald">Timothy Ronald</button>
         </div>
       </div>
     </div>
@@ -53,14 +55,14 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
         <div class="loader-head">
           <div class="loader-title-wrap">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <strong id="person-loader-title">Mencari data publik...</strong>
+            <strong id="person-loader-title">Menelusuri data publik...</strong>
           </div>
           <span class="mono muted" id="person-loader-timer">0.0s</span>
         </div>
         <ol class="loader-steps" id="person-loader-steps">
-          <li class="loader-step" data-pstep="0"><span class="step-ico"></span><span>Menyusun query OSINT</span></li>
-          <li class="loader-step" data-pstep="1"><span class="step-ico"></span><span>Mengambil sumber web &amp; GitHub</span></li>
-          <li class="loader-step" data-pstep="2"><span class="step-ico"></span><span>Mengekstrak fakta terverifikasi</span></li>
+          <li class="loader-step" data-pstep="0"><span class="step-ico"></span><span>Menyusun kata kunci pencarian</span></li>
+          <li class="loader-step" data-pstep="1"><span class="step-ico"></span><span>Mengumpulkan ensiklopedia, katalog karya &amp; berita</span></li>
+          <li class="loader-step" data-pstep="2"><span class="step-ico"></span><span>Menyusun profil terverifikasi</span></li>
         </ol>
         <div class="skel-grid" aria-hidden="true">
           <span class="skel-bar skel-w70"></span>
@@ -75,57 +77,47 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
           <span class="mono muted" id="person-print-meta"></span>
         </div>
 
-        <!-- EMPTY / NOT FOUND STATE (clean 1-card factual message + optional similar entities) -->
+        <!-- EMPTY / NOT FOUND STATE -->
         <article class="panel" id="person-empty" hidden>
           <h2 id="person-empty-title">Data publik tidak ditemukan</h2>
           <p class="muted" id="person-empty-desc">Tidak ada sumber terbuka yang cocok dengan nama tersebut.</p>
           <div class="entity-list" id="person-matches"></div>
         </article>
 
-        <!-- FOUND PROFILE DOSSIER -->
+        <!-- SINGLE-PAGE REAL-DATA DOSSIER (NO TABS) -->
         <div id="person-dossier" hidden>
           <article class="profile-hero">
-            <div class="profile-hero-top profile-hero-2col">
-              <div class="profile-avatar" id="person-avatar" aria-hidden="true">?</div>
+            <div class="profile-hero-top" id="person-hero-top">
+              <div class="profile-photo" id="person-photo" hidden></div>
               <div class="profile-title-col">
-                <h2 class="profile-name" id="person-name">—</h2>
-                <p class="profile-headline" id="person-headline"></p>
+                <h2 class="profile-name" id="person-name"></h2>
+                <p class="profile-aliases" id="person-aliases" hidden></p>
+                <p class="profile-headline" id="person-headline" hidden></p>
                 <div class="profile-meta-row" id="person-meta-row"></div>
               </div>
             </div>
             <p class="profile-summary" id="person-summary" hidden></p>
-            <div class="profile-quick-links" id="person-quick-links"></div>
+            <div class="profile-quick-links" id="person-quick-links" hidden></div>
           </article>
 
-          <!-- ONLY 2 CLEAN TABS: PROFIL & SUMBER -->
-          <nav class="dossier-tabs no-print" id="dossier-tabs" aria-label="Tampilan Hasil">
-            <button type="button" class="dtab is-active" data-dtab="profile">Profil</button>
-            <button type="button" class="dtab" data-dtab="sources" id="dtab-sources">Sumber</button>
-          </nav>
+          <div class="dossier-stack" id="person-sections"></div>
 
-          <!-- TAB 1: PROFIL (dynamic — ONLY cards with real OSINT facts are shown!) -->
-          <div class="dtab-panel is-active" data-dpanel="profile">
-            <div class="dossier-stack" id="person-sections"></div>
-          </div>
-
-          <!-- TAB 2: SUMBER -->
-          <div class="dtab-panel" data-dpanel="sources">
-            <article class="panel">
-              <div class="panel-head">
-                <h3>Sumber Terbuka</h3>
-                <span class="mono muted" id="person-src-meta"></span>
-              </div>
-              <div class="source-list" id="person-src-list"></div>
-            </article>
-          </div>
+          <!-- COLLAPSIBLE SOURCES AT BOTTOM -->
+          <details class="panel source-details" id="person-sources-box" hidden>
+            <summary class="source-summary">
+              <span class="source-summary-title" id="person-src-summary">Sumber Referensi</span>
+              <span class="mono muted source-summary-meta" id="person-src-meta"></span>
+            </summary>
+            <div class="source-list" id="person-src-list"></div>
+          </details>
         </div>
       </section>
 
       <div class="scope-bar no-print" id="person-scope">
-        <span class="scope-item"><strong>OSINT</strong> Ekstraksi fakta sumber terbuka</span>
-        <span class="scope-item"><strong>Multi-Source</strong> Web Search, GitHub &amp; JSON-LD</span>
-        <span class="scope-item"><strong>Citation</strong> Setiap entri disertai URL asal</span>
-        <span class="scope-item"><strong>Zero Storage</strong> Stateless tanpa riwayat &amp; DB</span>
+        <span class="scope-item"><strong>Sumber Terbuka</strong> Ensiklopedia, katalog buku, jurnal &amp; berita</span>
+        <span class="scope-item"><strong>Ekstraksi Ganda</strong> Gabungan 2 model AI secara paralel</span>
+        <span class="scope-item"><strong>Hanya Fakta</strong> Field kosong disembunyikan otomatis</span>
+        <span class="scope-item"><strong>Stateless</strong> Tanpa menyimpan riwayat pencarian</span>
       </div>
     </div>
   </div>
