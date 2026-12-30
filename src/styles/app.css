@@ -382,6 +382,17 @@ html[data-theme='dark'] .ico-sun { display: block; }
   align-items: start;
 }
 
+.profile-hero-2col {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.dossier-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .profile-avatar {
   width: 64px;
   height: 64px;
@@ -1062,7 +1073,7 @@ html[data-theme='dark'] .ico-sun { display: block; }
   margin: 0 0 14px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 

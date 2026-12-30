@@ -4,7 +4,7 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
 
 <AuditLayout
   title="Person — audit.farkhanmaul.id"
-  description="Telusuri dan susun profil publik seseorang secara terstruktur berbasis pencarian web dan AI."
+  description="Pencarian fakta profil publik terbuka (OSINT) berbasis web search dan ekstraksi AI."
   canonical="https://audit.farkhanmaul.id/person/"
   activeTab="person"
 >
@@ -12,17 +12,17 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
     <div class="container">
       <div class="hero-head">
         <h1>Cek Profil Publik</h1>
-        <p class="hero-sub">Masukkan nama, username, profesi, atau instansi dalam satu kolom.</p>
+        <p class="hero-sub">Masukkan nama, username, profesi, atau instansi.</p>
       </div>
 
       <div class="scan-box">
         <form class="audit-form" id="person-form">
-          <label class="sr-only" for="person-q">Nama atau kata kunci pencarian</label>
+          <label class="sr-only" for="person-q">Kata kunci pencarian</label>
           <input
             type="text"
             id="person-q"
             class="url-input"
-            placeholder="misal: farkhanmaul developer atau M. Farkhan Maulana Jakarta"
+            placeholder="misal: farkhanmaul developer"
             required
           />
           <button type="submit" class="btn btn-primary" id="person-run-btn">Cari →</button>
@@ -40,7 +40,7 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
   <div class="content-band">
     <div class="container">
       <div class="status-bar" id="person-status-bar" hidden>
-        <span id="person-status-text">Menelusuri sumber publik...</span>
+        <span id="person-status-text">Memeriksa...</span>
         <div class="action-row no-print" id="person-actions" hidden>
           <button type="button" class="btn" id="person-copy-btn">Salin Link</button>
           <button type="button" class="btn" id="person-json-btn">JSON</button>
@@ -53,15 +53,14 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
         <div class="loader-head">
           <div class="loader-title-wrap">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <strong id="person-loader-title">Menyiapkan riset...</strong>
+            <strong id="person-loader-title">Mencari data publik...</strong>
           </div>
           <span class="mono muted" id="person-loader-timer">0.0s</span>
         </div>
         <ol class="loader-steps" id="person-loader-steps">
-          <li class="loader-step" data-pstep="0"><span class="step-ico"></span><span>Menyusun 4 query riset multi-sudut</span></li>
-          <li class="loader-step" data-pstep="1"><span class="step-ico"></span><span>Menelusuri web publik, GitHub &amp; situs pribadi</span></li>
-          <li class="loader-step" data-pstep="2"><span class="step-ico"></span><span>Verifikasi lintas sumber &amp; disambiguasi</span></li>
-          <li class="loader-step" data-pstep="3"><span class="step-ico"></span><span>Menyusun profil 20 domain dengan AI</span></li>
+          <li class="loader-step" data-pstep="0"><span class="step-ico"></span><span>Menyusun query OSINT</span></li>
+          <li class="loader-step" data-pstep="1"><span class="step-ico"></span><span>Mengambil sumber web &amp; GitHub</span></li>
+          <li class="loader-step" data-pstep="2"><span class="step-ico"></span><span>Mengekstrak fakta terverifikasi</span></li>
         </ol>
         <div class="skel-grid" aria-hidden="true">
           <span class="skel-bar skel-w70"></span>
@@ -76,163 +75,56 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
           <span class="mono muted" id="person-print-meta"></span>
         </div>
 
-        <!-- PROFILE HEADER CARD -->
-        <article class="profile-hero">
-          <div class="profile-hero-top">
-            <div class="profile-avatar" id="person-avatar" aria-hidden="true">FM</div>
-            <div class="profile-title-col">
-              <div class="profile-name-row">
-                <h2 class="profile-name" id="person-name">—</h2>
-                <span class="pill pill-info" id="person-conf">—</span>
-              </div>
-              <p class="profile-headline" id="person-headline"></p>
-              <div class="profile-meta-row" id="person-meta-row"></div>
-            </div>
-            <div class="profile-completeness" id="person-complete-box">
-              <span class="comp-lbl">Kelengkapan</span>
-              <strong class="comp-val" id="person-complete-val">0%</strong>
-              <span class="mono muted" id="person-id-tag">—</span>
-            </div>
-          </div>
-
-          <p class="profile-summary" id="person-summary"></p>
-          <div class="profile-quick-links" id="person-quick-links"></div>
+        <!-- EMPTY / NOT FOUND STATE (clean 1-card factual message, zero essay) -->
+        <article class="panel" id="person-empty" hidden>
+          <h2 id="person-empty-title">Data publik tidak ditemukan</h2>
+          <p class="muted" id="person-empty-desc">Tidak ada sumber terbuka yang cocok dengan nama tersebut.</p>
         </article>
 
-        <!-- 6-TAB DOSSIER NAVIGATION -->
-        <nav class="dossier-tabs no-print" id="dossier-tabs" aria-label="Bagian Profil">
-          <button type="button" class="dtab is-active" data-dtab="overview">Ringkasan</button>
-          <button type="button" class="dtab" data-dtab="career">Karier &amp; Pendidikan</button>
-          <button type="button" class="dtab" data-dtab="business">Bisnis &amp; Media</button>
-          <button type="button" class="dtab" data-dtab="digital">Digital Footprint</button>
-          <button type="button" class="dtab" data-dtab="risk">Risiko &amp; Kepatuhan</button>
-          <button type="button" class="dtab" data-dtab="meta">Sumber &amp; Meta</button>
-        </nav>
-
-        <!-- TAB 1: RINGKASAN (1. Identitas Dasar, 3. Domisili, 4. Kontak, 8. Keahlian) -->
-        <div class="dtab-panel is-active" data-dpanel="overview">
-          <div class="two-col">
-            <article class="panel">
-              <div class="panel-head"><h3>Identitas Dasar</h3><span class="sec-num">01</span></div>
-              <dl class="kv-table" id="kv-basic"></dl>
-              <details class="unverified-box" id="unv-basic" hidden>
-                <summary id="unv-basic-sum">Belum ditemukan di sumber publik</summary>
-                <p id="unv-basic-list"></p>
-              </details>
-            </article>
-            <article class="panel">
-              <div class="panel-head"><h3>Domisili &amp; Kontak Publik</h3><span class="sec-num">03 · 04</span></div>
-              <dl class="kv-table" id="kv-contact"></dl>
-              <details class="unverified-box" id="unv-contact" hidden>
-                <summary id="unv-contact-sum">Belum ditemukan di sumber publik</summary>
-                <p id="unv-contact-list"></p>
-              </details>
-            </article>
-          </div>
-
-          <article class="panel">
-            <div class="panel-head"><h3>Keahlian, Kompetensi &amp; Proyek</h3><span class="sec-num">08</span></div>
-            <div class="skills-wrap" id="person-skills"></div>
-          </article>
-        </div>
-
-        <!-- TAB 2: KARIER & PENDIDIKAN (5. Pendidikan, 6. Karier, 12. Kronologi) -->
-        <div class="dtab-panel" data-dpanel="career">
-          <div class="two-col">
-            <article class="panel">
-              <div class="panel-head"><h3>Karier &amp; Pengalaman Kerja</h3><span class="sec-num">06</span></div>
-              <dl class="kv-table kv-compact" id="kv-career-now"></dl>
-              <div class="timeline" id="tl-career"></div>
-            </article>
-            <article class="panel">
-              <div class="panel-head"><h3>Pendidikan &amp; Alumni</h3><span class="sec-num">05</span></div>
-              <div class="timeline" id="tl-edu"></div>
-            </article>
-          </div>
-
-          <article class="panel">
-            <div class="panel-head"><h3>Kronologi Aktivitas Publik</h3><span class="sec-num">12</span></div>
-            <div class="timeline" id="tl-chrono"></div>
-          </article>
-        </div>
-
-        <!-- TAB 3: BISNIS & MEDIA (7. Bisnis, 10. Publikasi & Media, 11. Organisasi, 13. Rekam Jejak Perusahaan) -->
-        <div class="dtab-panel" data-dpanel="business">
-          <div class="two-col">
-            <article class="panel">
-              <div class="panel-head"><h3>Bisnis &amp; Rekam Jejak Perusahaan</h3><span class="sec-num">07 · 13</span></div>
-              <div class="entity-list" id="list-business"></div>
-            </article>
-            <article class="panel">
-              <div class="panel-head"><h3>Organisasi &amp; Afiliasi</h3><span class="sec-num">11</span></div>
-              <div class="entity-list" id="list-org"></div>
-            </article>
-          </div>
-
-          <article class="panel">
-            <div class="panel-head"><h3>Publikasi, Media &amp; Penghargaan</h3><span class="sec-num">10</span></div>
-            <div class="entity-list" id="list-pub"></div>
-          </article>
-        </div>
-
-        <!-- TAB 4: DIGITAL FOOTPRINT (9. Digital Footprint) -->
-        <div class="dtab-panel" data-dpanel="digital">
-          <article class="panel">
-            <div class="panel-head">
-              <h3>Jejak Digital Lintas Platform</h3>
-              <span class="pill pill-info" id="fp-consistency">—</span>
+        <!-- FOUND PROFILE DOSSIER -->
+        <div id="person-dossier" hidden>
+          <article class="profile-hero">
+            <div class="profile-hero-top profile-hero-2col">
+              <div class="profile-avatar" id="person-avatar" aria-hidden="true">?</div>
+              <div class="profile-title-col">
+                <h2 class="profile-name" id="person-name">—</h2>
+                <p class="profile-headline" id="person-headline"></p>
+                <div class="profile-meta-row" id="person-meta-row"></div>
+              </div>
             </div>
-            <div class="tag-row" id="fp-usernames"></div>
-            <div class="platform-grid" id="fp-platforms"></div>
+            <p class="profile-summary" id="person-summary" hidden></p>
+            <div class="profile-quick-links" id="person-quick-links"></div>
           </article>
-        </div>
 
-        <!-- TAB 5: RISIKO & KEPATUHAN (2. Identitas Resmi, 14. Regulasi, 15. Finansial Terbatas, 16. Verifikasi, 19. Risk Analysis) -->
-        <div class="dtab-panel" data-dpanel="risk">
-          <div class="two-col">
-            <article class="panel">
-              <div class="panel-head"><h3>Verifikasi &amp; Analisis Risiko</h3><span class="sec-num">16 · 19</span></div>
-              <dl class="kv-table" id="kv-risk"></dl>
-              <div class="risk-notes" id="risk-notes"></div>
-            </article>
-            <article class="panel">
-              <div class="panel-head"><h3>Identitas Resmi, Regulasi &amp; Finansial</h3><span class="sec-num">02 · 14 · 15</span></div>
-              <dl class="kv-table" id="kv-compliance"></dl>
-              <p class="ethics-note">
-                Batasan privasi: Pemeriksaan ini hanya memakai sumber terbuka (OSINT). Dokumen identitas resmi (KTP/Paspor), catatan kredit perbankan, dan data finansial privat tidak diakses.
-              </p>
-            </article>
-          </div>
-        </div>
+          <!-- ONLY 2 CLEAN TABS: PROFIL & SUMBER -->
+          <nav class="dossier-tabs no-print" id="dossier-tabs" aria-label="Tampilan Hasil">
+            <button type="button" class="dtab is-active" data-dtab="profile">Profil</button>
+            <button type="button" class="dtab" data-dtab="sources" id="dtab-sources">Sumber</button>
+          </nav>
 
-        <!-- TAB 6: SUMBER & META (17. Case Management, 18. Sumber & Referensi, 20. System Metadata) -->
-        <div class="dtab-panel" data-dpanel="meta">
-          <div class="two-col">
-            <article class="panel">
-              <div class="panel-head"><h3>Case Management</h3><span class="sec-num">17</span></div>
-              <dl class="kv-table" id="kv-case"></dl>
-            </article>
-            <article class="panel">
-              <div class="panel-head"><h3>System Metadata</h3><span class="sec-num">20</span></div>
-              <dl class="kv-table" id="kv-sysmeta"></dl>
-            </article>
+          <!-- TAB 1: PROFIL (dynamic — ONLY cards with real OSINT facts are shown!) -->
+          <div class="dtab-panel is-active" data-dpanel="profile">
+            <div class="dossier-stack" id="person-sections"></div>
           </div>
 
-          <article class="panel">
-            <div class="panel-head">
-              <h3>Sumber &amp; Referensi Terverifikasi</h3>
-              <span class="mono muted" id="person-src-meta"></span>
-            </div>
-            <div class="source-list" id="person-src-list"></div>
-          </article>
+          <!-- TAB 2: SUMBER -->
+          <div class="dtab-panel" data-dpanel="sources">
+            <article class="panel">
+              <div class="panel-head">
+                <h3>Sumber Terbuka</h3>
+                <span class="mono muted" id="person-src-meta"></span>
+              </div>
+              <div class="source-list" id="person-src-list"></div>
+            </article>
+          </div>
         </div>
       </section>
 
       <div class="scope-bar no-print" id="person-scope">
-        <span class="scope-item"><strong>1 Kolom</strong> 4 query riset + GitHub + situs</span>
-        <span class="scope-item"><strong>20 Domain</strong> Identitas, karier, bisnis, risiko</span>
-        <span class="scope-item"><strong>Anti-Ngarang</strong> Setiap fakta wajib bersumber</span>
-        <span class="scope-item"><strong>Stateless</strong> Tanpa simpan data pribadi</span>
+        <span class="scope-item"><strong>OSINT</strong> Ekstraksi fakta sumber terbuka</span>
+        <span class="scope-item"><strong>Multi-Source</strong> Web Search, GitHub &amp; JSON-LD</span>
+        <span class="scope-item"><strong>Citation</strong> Setiap entri disertai URL asal</span>
+        <span class="scope-item"><strong>Zero Storage</strong> Stateless tanpa riwayat &amp; DB</span>
       </div>
     </div>
   </div>
