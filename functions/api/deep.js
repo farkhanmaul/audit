@@ -1,55 +1,104 @@
 import { normalizeAndValidateUrl, assertPublicDns, withEdgeCache } from './_guard.js';
 
 async function fetchRdap(apex) {
-  const isId = apex.endsWith('.id');
-  const url = isId
-    ? `https://rdap.pandi.id/rdap/domain/${encodeURIComponent(apex)}`
-    : `https://rdap.org/domain/${encodeURIComponent(apex)}`;
-  try {
-    const res = await fetch(url, {
-      redirect: 'follow',
-      headers: { Accept: 'application/rdap+json, application/json', 'User-Agent': 'AuditWeb/2.0' },
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!res.ok) return { available: false, source: isId ? 'PANDI RDAP' : 'rdap.org', status: res.status };
-    const d = await res.json();
-    const events = d.events || [];
-    const findEv = (act) => events.find((e) => e.eventAction === act)?.eventDate || null;
-    const regDate = findEv('registration');
-    const expDate = findEv('expiration');
-    const updDate = findEv('last changed') || findEv('last update of RDAP database');
+  const urls = apex.endsWith('.id')
+    ? [`https://rdap.pandi.id/rdap/domain/${encodeURIComponent(apex)}`, `https://rdap.org/domain/${encodeURIComponent(apex)}`]
+    : [`https://rdap.org/domain/${encodeURIComponent(apex)}`];
+  for (const url of urls) {
+    const src = url.includes('pandi.id') ? 'PANDI RDAP' : 'rdap.org';
+    try {
+      const res = await fetch(url, {
+        redirect: 'follow',
+        headers: { Accept: 'application/rdap+json, application/json', 'User-Agent': 'Mozilla/5.0 (compatible; AuditWeb/2.0; +https://audit.farkhanmaul.id)' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!res.ok) continue;
+      const d = await res.json();
+      const events = d.events || [];
+      const findEv = (act) => events.find((e) => e.eventAction === act)?.eventDate || null;
+      const regDate = findEv('registration');
+      const expDate = findEv('expiration');
+      const updDate = findEv('last changed') || findEv('last update of RDAP database');
 
-    let registrar = null;
-    for (const ent of d.entities || []) {
-      if ((ent.roles || []).includes('registrar')) {
-        const vcard = ent.vcardArray?.[1] || [];
-        const fn = vcard.find((row) => row[0] === 'fn');
-        registrar = fn?.[3] || ent.handle || null;
-        break;
+      let registrar = null;
+      for (const ent of d.entities || []) {
+        if ((ent.roles || []).includes('registrar')) {
+          const vcard = ent.vcardArray?.[1] || [];
+          const fn = vcard.find((row) => row[0] === 'fn');
+          registrar = fn?.[3] || ent.handle || null;
+          break;
+        }
       }
-    }
 
-    const daysToExpiry = expDate ? Math.ceil((new Date(expDate).getTime() - Date.now()) / 86400000) : null;
-    return {
-      available: true,
-      source: isId ? 'PANDI RDAP' : 'rdap.org',
-      domain: d.ldhName || apex,
-      registrar,
-      registeredAt: regDate,
-      expiresAt: expDate,
-      updatedAt: updDate,
-      daysToExpiry,
-      status: (d.status || []).slice(0, 6),
-      nameservers: (d.nameservers || []).map((n) => n.ldhName).filter(Boolean).slice(0, 6),
-    };
-  } catch {
-    return { available: false, source: isId ? 'PANDI RDAP' : 'rdap.org' };
+      const daysToExpiry = expDate ? Math.ceil((new Date(expDate).getTime() - Date.now()) / 86400000) : null;
+      return {
+        available: true,
+        source: src,
+        domain: d.ldhName || apex,
+        registrar,
+        registeredAt: regDate,
+        expiresAt: expDate,
+        updatedAt: updDate,
+        daysToExpiry,
+        status: (d.status || []).slice(0, 6),
+        nameservers: (d.nameservers || []).map((n) => n.ldhName).filter(Boolean).slice(0, 6),
+      };
+    } catch {
+      // try next fallback
+    }
   }
+  return { available: false, source: apex.endsWith('.id') ? 'PANDI RDAP' : 'rdap.org' };
 }
 
 async function fetchCrtSh(apex) {
+  // Primary: SSLMate CertSpotter (fast, edge-friendly JSON CT API) -> fallback: crt.sh
   try {
-    const res = await fetch(`https://crt.sh/?q=%25.${encodeURIComponent(apex)}&output=json`, {
+    const cs = await fetch(
+      `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(apex)}&include_subdomains=true&expand=dns_names&expand=issuer`,
+      { headers: { 'User-Agent': 'AuditWeb/2.0' }, signal: AbortSignal.timeout(7000) }
+    );
+    if (cs.ok) {
+      const list = await cs.json();
+      if (Array.isArray(list) && list.length) {
+        const now = Date.now();
+        const sorted = list
+          .filter((c) => c.not_after)
+          .sort((a, b) => new Date(b.not_before || 0).getTime() - new Date(a.not_before || 0).getTime());
+        const active = sorted.find((c) => new Date(c.not_after).getTime() > now) || sorted[0];
+        const subs = new Set();
+        for (const c of list) {
+          for (const n of c.dns_names || []) {
+            const clean = String(n).trim().toLowerCase().replace(/^\*\./, '');
+            if (clean && clean.endsWith(apex) && !clean.includes(' ')) subs.add(clean);
+          }
+        }
+        const daysLeft = active?.not_after
+          ? Math.ceil((new Date(active.not_after).getTime() - now) / 86400000)
+          : null;
+        return {
+          available: true,
+          source: 'CertSpotter CT',
+          totalCertsSeen: list.length,
+          latestCert: active
+            ? {
+                issuer: active.issuer?.friendly_name || active.issuer?.name || 'Unknown',
+                commonName: active.dns_names?.[0] || apex,
+                notBefore: active.not_before,
+                notAfter: active.not_after,
+                daysRemaining: daysLeft,
+              }
+            : null,
+          subdomainsCount: subs.size,
+          subdomains: [...subs].sort().slice(0, 25),
+        };
+      }
+    }
+  } catch {
+    // fallback to crt.sh
+  }
+
+  try {
+    const res = await fetch(`https://crt.sh/?q=${encodeURIComponent(apex)}&output=json`, {
       headers: { 'User-Agent': 'AuditWeb/2.0' },
       signal: AbortSignal.timeout(8000),
     });
@@ -78,6 +127,7 @@ async function fetchCrtSh(apex) {
 
     return {
       available: true,
+      source: 'crt.sh',
       totalCertsSeen: list.length,
       latestCert: active
         ? {
@@ -121,9 +171,20 @@ async function fetchMozillaObservatory(host) {
 
 async function fetchW3cValidator(targetUrl) {
   try {
-    const res = await fetch(`https://validator.w3.org/nu/?doc=${encodeURIComponent(targetUrl)}&out=json`, {
+    const pageRes = await fetch(targetUrl, {
       redirect: 'follow',
       headers: { 'User-Agent': 'AuditWeb/2.0 (+https://audit.farkhanmaul.id)' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!pageRes.ok) return { available: false };
+    const html = (await pageRes.text()).slice(0, 200000);
+    const res = await fetch('https://validator.w3.org/nu/?out=json', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'User-Agent': 'Mozilla/5.0 (compatible; AuditWeb/2.0; +https://audit.farkhanmaul.id)',
+      },
+      body: html,
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return { available: false };
@@ -302,7 +363,7 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: check.error }, { status: 400 });
   }
 
-  const cacheKey = `https://auditweb-cache.local/v2/deep?url=${encodeURIComponent(check.url)}`;
+  const cacheKey = `https://auditweb-cache.local/v3/deep?url=${encodeURIComponent(check.url)}`;
   return withEdgeCache(context, cacheKey, 1800, async () => {
     const dnsGuard = await assertPublicDns(check.host);
     if (!dnsGuard.ok) {
