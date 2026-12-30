@@ -186,46 +186,29 @@ async function callAiSynthesis(cleanQuery, sources, env) {
 
   const userMessage = `<user_query>${cleanQuery}</user_query>\n\n<public_sources>\n${sourceBlock || 'Tidak ada sumber publik yang ditemukan.'}\n</public_sources>\n\nSusun JSON profil berdasarkan bukti di atas.`;
 
+  // Ranked best-to-fallback free-tier waterfall with tight per-model timeouts
   const providers = [];
   if (env.CEREBRAS_API_KEY) {
-    providers.push(
-      {
-        name: 'cerebras/gpt-oss-120b',
-        kind: 'openai',
-        url: 'https://api.cerebras.ai/v1/chat/completions',
-        key: env.CEREBRAS_API_KEY,
-        model: 'gpt-oss-120b',
-        jsonMode: true,
-      },
-      {
-        name: 'cerebras/qwen-3.8-27b',
-        kind: 'openai',
-        url: 'https://api.cerebras.ai/v1/chat/completions',
-        key: env.CEREBRAS_API_KEY,
-        model: 'qwen-3.8-27b',
-        jsonMode: true,
-      }
-    );
+    providers.push({
+      name: 'cerebras/gpt-oss-120b',
+      kind: 'openai',
+      url: 'https://api.cerebras.ai/v1/chat/completions',
+      key: env.CEREBRAS_API_KEY,
+      model: 'gpt-oss-120b',
+      jsonMode: true,
+      timeoutMs: 6500,
+    });
   }
   if (env.GROQ_API_KEY) {
-    providers.push(
-      {
-        name: 'groq/gpt-oss-120b',
-        kind: 'openai',
-        url: 'https://api.groq.com/openai/v1/chat/completions',
-        key: env.GROQ_API_KEY,
-        model: 'openai/gpt-oss-120b',
-        jsonMode: true,
-      },
-      {
-        name: 'groq/qwen3.8-27b',
-        kind: 'openai',
-        url: 'https://api.groq.com/openai/v1/chat/completions',
-        key: env.GROQ_API_KEY,
-        model: 'qwen/qwen3.8-27b',
-        jsonMode: true,
-      }
-    );
+    providers.push({
+      name: 'groq/gpt-oss-120b',
+      kind: 'openai',
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      key: env.GROQ_API_KEY,
+      model: 'openai/gpt-oss-120b',
+      jsonMode: true,
+      timeoutMs: 6500,
+    });
   }
   if (env.COHERE_API_KEY) {
     providers.push({
@@ -235,6 +218,29 @@ async function callAiSynthesis(cleanQuery, sources, env) {
       key: env.COHERE_API_KEY,
       model: 'command-a-03-2025',
       jsonMode: true,
+      timeoutMs: 7500,
+    });
+  }
+  if (env.CEREBRAS_API_KEY) {
+    providers.push({
+      name: 'cerebras/qwen-3.8-27b',
+      kind: 'openai',
+      url: 'https://api.cerebras.ai/v1/chat/completions',
+      key: env.CEREBRAS_API_KEY,
+      model: 'qwen-3.8-27b',
+      jsonMode: true,
+      timeoutMs: 6500,
+    });
+  }
+  if (env.GROQ_API_KEY) {
+    providers.push({
+      name: 'groq/qwen3.8-27b',
+      kind: 'openai',
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      key: env.GROQ_API_KEY,
+      model: 'qwen/qwen3.8-27b',
+      jsonMode: true,
+      timeoutMs: 6500,
     });
   }
   if (env.OPENROUTER_API_KEY) {
@@ -245,10 +251,13 @@ async function callAiSynthesis(cleanQuery, sources, env) {
       key: env.OPENROUTER_API_KEY,
       model: 'openrouter/free',
       jsonMode: false,
+      timeoutMs: 9000,
     });
   }
 
+  const attemptedModels = [];
   for (const p of providers) {
+    const tModel = Date.now();
     try {
       const body =
         p.kind === 'cohere'
@@ -280,9 +289,12 @@ async function callAiSynthesis(cleanQuery, sources, env) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(p.timeoutMs),
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        attemptedModels.push({ model: p.name, status: `http_${res.status}`, ms: Date.now() - tModel });
+        continue;
+      }
       const data = await res.json();
       const rawText =
         p.kind === 'cohere'
@@ -290,13 +302,16 @@ async function callAiSynthesis(cleanQuery, sources, env) {
           : data?.choices?.[0]?.message?.content || '';
       const parsed = extractJsonObject(rawText);
       if (parsed && typeof parsed === 'object') {
-        return { ok: true, model: p.name, dossier: parsed };
+        attemptedModels.push({ model: p.name, status: 'ok', ms: Date.now() - tModel });
+        return { ok: true, model: p.name, fallbackUsed: attemptedModels.length > 1, attemptedModels, dossier: parsed };
       }
-    } catch {
-      // try next provider
+      attemptedModels.push({ model: p.name, status: 'invalid_json', ms: Date.now() - tModel });
+    } catch (err) {
+      const isTimeout = err?.name === 'TimeoutError' || String(err).includes('timeout');
+      attemptedModels.push({ model: p.name, status: isTimeout ? 'timeout' : 'error', ms: Date.now() - tModel });
     }
   }
-  return { ok: false, model: null, dossier: null };
+  return { ok: false, model: null, fallbackUsed: attemptedModels.length > 1, attemptedModels, dossier: null };
 }
 
 function extractJsonObject(text) {
@@ -390,6 +405,8 @@ export async function onRequestGet(context) {
       checkedAt: new Date().toISOString(),
       model: ai.model,
       aiSynthesized: ai.ok,
+      fallbackUsed: ai.fallbackUsed,
+      attemptedModels: ai.attemptedModels,
       dossier: ai.dossier || {
         summary: `Ditemukan ${sources.length} sumber publik untuk "${plan.clean}", tetapi perangkuman AI sementara sibuk. Lihat daftar sumber langsung di bawah.`,
         identity: { fullName: null, role: null, organization: null, location: null },

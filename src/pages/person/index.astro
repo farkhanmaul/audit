@@ -48,6 +48,28 @@ import AuditLayout from '../../layouts/AuditLayout.astro';
         </div>
       </div>
 
+      <section class="loader-card no-print" id="person-loader" aria-live="polite" hidden>
+        <div class="loader-beam"><span class="loader-beam-fill"></span></div>
+        <div class="loader-head">
+          <div class="loader-title-wrap">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <strong id="person-loader-title">Menyiapkan riset...</strong>
+          </div>
+          <span class="mono muted" id="person-loader-timer">0.0s</span>
+        </div>
+        <ol class="loader-steps" id="person-loader-steps">
+          <li class="loader-step" data-pstep="0"><span class="step-ico"></span><span>Menyusun 3 query riset terarah</span></li>
+          <li class="loader-step" data-pstep="1"><span class="step-ico"></span><span>Menelusuri halaman web publik &amp; GitHub</span></li>
+          <li class="loader-step" data-pstep="2"><span class="step-ico"></span><span>Menyaring kecocokan identitas &amp; sumber</span></li>
+          <li class="loader-step" data-pstep="3"><span class="step-ico"></span><span>Merangkum profil terstruktur dengan AI</span></li>
+        </ol>
+        <div class="skel-grid" aria-hidden="true">
+          <span class="skel-bar skel-w70"></span>
+          <span class="skel-bar skel-w95"></span>
+          <span class="skel-bar skel-w55"></span>
+        </div>
+      </section>
+
       <section class="results-area" id="person-results" hidden>
         <div class="print-head">
           <strong id="person-print-title">Profil Publik</strong>
